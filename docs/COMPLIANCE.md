@@ -117,3 +117,73 @@ nécessitent l'environnement Firebase réel ou une pièce fournie par le binôme
   styles de la modale non branchée ont été supprimés.
 - La suite de tests a été relancée : 111 tests réussis, aucun échec. Le parcours
   Firebase/Cloudinary et la photo manuscrite restent à valider ou à fournir.
+
+
+## 11. Refonte visuelle V2 — 29 novembre 2026
+
+### Changement de palette
+
+La palette nocturne « Maison de couture nocturne » (fond `#0B0B0C`, surfaces
+sombres, champagne `#D8C3A0`) est remplacée par un thème clair « Éditorial
+naturel » :
+
+| Rôle | Ancienne valeur | Nouvelle valeur |
+| --- | --- | --- |
+| Fond | `#0B0B0C` | `#F7F5F0` |
+| Encre | `#F4EFE6` | `#243B35` |
+| Accent | `#D8C3A0` (champagne) | `#B76E4B` (terre cuite) |
+| Rayons | 2–4 px | 8/14/22 px |
+| Conteneur | 1440 px | 1280 px |
+| Animation | 600 ms | 420 ms |
+
+### Raisons du changement
+
+- Lisibilité améliorée en thème clair.
+- Aspect éditorial plus lumineux et aéré.
+- Variables CSS dérivées par `color-mix()` pour une maintenance simplifiée.
+
+### CSS minifié
+
+Les sept fichiers CSS ont été compactés (2311 lignes supprimées, 200 ajoutées).
+Les animations de shimmer (`@keyframes sheen`, pseudo-éléments `::before`) et
+les variables inutilisées (`--ui-space-*`, `--color-*`, `--ink`, `--muted`,
+`--cream`, `--white`) ont été retirées. Les stagger delays sur les grilles
+`.reveal:nth-child()` ont aussi été supprimés.
+
+### Modifications JavaScript
+
+- **`account-settings.js`** : `updateEmail` remplacé par
+  `verifyBeforeUpdateEmail` (sécurité Firebase, envoi d'un email de vérification
+  avant changement d'adresse). Le message de succès et le délai de fermeture
+  de la modale sont adaptés.
+- **`wardrobe.js`** : la modale caméra masque la modale d'ajout pendant la
+  capture et la restaure après fermeture. Ajout d'un timeout de 8 secondes
+  sur l'initialisation vidéo et d'un message d'erreur explicite si aucune image
+  n'est reçue. Le body reçoit `modal-open` pour empêcher le défilement.
+- **`sw.js`** : version du cache `v23` → `v29`.
+
+### Modifications HTML
+
+- Meta `description` ajoutée sur les cinq pages.
+- Section « Cinq styles pour composer vos tenues » ajoutée sur la landing.
+  Les descriptions des styles Chic, Minimaliste et Streetwear sont conformes
+  aux règles métier.
+- `outfits.html` : ajout d'un `h1` masqué pour l'accessibilité.
+- `login.html` : le texte « Retrouve ton dressing, trouve ta tenue » passe de
+  `h1` à `p` (le `h1` « Connexion » reste le titre principal de la page).
+- Cache-busting CSS mis à jour sur `outfits.html` et `wardrobe.html`.
+
+### Code mort identifié
+
+- `visual-effects.js` ajoute encore la classe `has-image` sur les conteneurs
+  d'images, mais les styles CSS associés (`.cloth-img.has-image::before` et
+  l'animation de shimmer) ont été supprimés. La classe est inoffensive mais
+  constitue du code mort.
+
+### Vérification
+
+- `npm test` : 111 tests réussis, 0 échec (vérifié le 29 novembre 2026).
+- Aucune variable CSS supprimée n'est encore référencée dans le code.
+- Les règles métier (outfit-matcher.js) ne sont pas touchées par ces
+  modifications.
+- `docs/design-system.md` mis à jour pour refléter la nouvelle palette.

@@ -78,6 +78,7 @@ let categoryClothes = [];
 let editingClothId = null;
 let editingClothImageUrl = null;
 let cameraStream = null;
+let restoreAddModalAfterCamera = false;
 
 /**
  * Calcule la taille d'une page de vêtements selon la largeur de l'écran (2 rangées complètes).
@@ -199,11 +200,14 @@ colorSwatches.forEach((swatch) => {
 
 // Fonctions de modale d'ajout
 function openModal() {
-  closeCameraCapture();
+  closeCameraCapture({ restoreAddModal: false });
   editingClothId = null;
   editingClothImageUrl = null;
   analysisVersion += 1;
   modalOverlay.classList.add("active");
+  const addModal = modalOverlay.querySelector(".modal");
+  if (addModal) addModal.scrollTop = 0;
+  document.body.classList.add("modal-open");
   addClothForm.reset();
   setPattern("uni");
   clearColorSelection();
@@ -254,6 +258,7 @@ function openEditModal(cloth) {
 
 function closeModal() {
   modalOverlay.classList.remove("active");
+  document.body.classList.remove("modal-open");
   if (previewObjectUrl) {
     URL.revokeObjectURL(previewObjectUrl);
     previewObjectUrl = null;
@@ -290,11 +295,16 @@ function stopCameraStream() {
   cameraStream = null;
 }
 
-function closeCameraCapture() {
+function closeCameraCapture({ restoreAddModal = true } = {}) {
   stopCameraStream();
   cameraModal?.classList.remove("active");
   cameraModal?.setAttribute("aria-hidden", "true");
   if (cameraCaptureBtn) cameraCaptureBtn.disabled = true;
+  if (restoreAddModalAfterCamera && restoreAddModal) {
+    modalOverlay?.classList.add("active");
+    modalOverlay?.setAttribute("aria-hidden", "false");
+  }
+  restoreAddModalAfterCamera = false;
 }
 
 /**
@@ -313,6 +323,11 @@ async function openCameraCapture() {
     return;
   }
 
+  restoreAddModalAfterCamera = modalOverlay?.classList.contains("active") || false;
+  if (restoreAddModalAfterCamera) {
+    modalOverlay.classList.remove("active");
+    modalOverlay.setAttribute("aria-hidden", "true");
+  }
   cameraModal.classList.add("active");
   cameraModal.setAttribute("aria-hidden", "false");
   if (cameraStatus) cameraStatus.textContent = "Initialisation de la caméra...";
@@ -330,6 +345,25 @@ async function openCameraCapture() {
     });
     cameraVideo.srcObject = cameraStream;
     await cameraVideo.play();
+    if (!cameraVideo.videoWidth) {
+      await new Promise((resolve, reject) => {
+        const timeout = window.setTimeout(() => {
+          cleanup();
+          reject(new Error("Camera video did not produce a frame"));
+        }, 8000);
+        const cleanup = () => {
+          window.clearTimeout(timeout);
+          cameraVideo.removeEventListener("loadeddata", onReady);
+        };
+        const onReady = () => {
+          if (!cameraVideo.videoWidth) return;
+          cleanup();
+          resolve();
+        };
+        cameraVideo.addEventListener("loadeddata", onReady);
+        onReady();
+      });
+    }
     if (cameraStatus) cameraStatus.textContent = "Cadre le vêtement puis appuie sur Capturer.";
     if (cameraCaptureBtn) cameraCaptureBtn.disabled = false;
   } catch (error) {
@@ -345,7 +379,9 @@ async function openCameraCapture() {
 
 async function captureCameraPhoto() {
   if (!cameraStream || !cameraVideo?.videoWidth) {
-    showToast("La caméra n'est pas encore prête.", "error");
+    if (cameraStatus) cameraStatus.textContent = "Aucune image reçue de la caméra. Annule puis choisis une image depuis ta galerie.";
+    if (cameraCaptureBtn) cameraCaptureBtn.disabled = true;
+    showToast("Aucune image reçue de la caméra. Choisis une image depuis ta galerie.", "error");
     return;
   }
 

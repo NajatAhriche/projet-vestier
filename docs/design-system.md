@@ -1,41 +1,55 @@
-# StyleAI — système visuel « Maison de couture nocturne »
+# StyleAI — système visuel
 
 ## Décision de direction
 
-Le générateur UI/UX Pro Max recommande une composition éditoriale minimaliste, une hiérarchie serif/sans serif et des mouvements sobres. Sa palette suggérée n’est pas retenue : le cahier des charges impose encre, vert bouteille et champagne.
+Le générateur UI/UX Pro Max recommande une composition éditoriale minimaliste, une hiérarchie serif/sans serif et des mouvements sobres.
 
-## Tokens
+### V1 — palette nocturne « Maison de couture nocturne » (12 novembre 2026)
+
+Première version sombre : encre `#0B0B0C`, surfaces `#121415`/`#1A1D1E`,
+champagne `#D8C3A0`, rayons 2–4 px, conteneur 1440 px.
+
+### V2 — palette claire « Éditorial naturel » (29 novembre 2026)
+
+La palette nocturne a été remplacée par un thème clair pour améliorer la
+lisibilité, donner un aspect plus lumineux et aéré. Les variables CSS utilisent
+`color-mix()` pour dériver les teintes secondaires à partir de trois primitives.
+
+## Tokens (V2)
 
 | Rôle | Valeur |
 | --- | --- |
-| Encre | `#0B0B0C` |
-| Surface | `#121415` |
-| Surface élevée | `#1A1D1E` |
-| Vert bouteille | `#0F2A24` → `#163A31` |
-| Champagne | `#D8C3A0` / `#EADBC0` |
-| Ivoire | `#F4EFE6` |
-| Texte secondaire | `rgba(244,239,230,.72)` |
-| Filet | `rgba(255,255,255,.10)` |
-| Erreur | `#8C2F39` |
+| Fond | `#F7F5F0` (lin clair) |
+| Encre | `#243B35` (vert profond) |
+| Accent | `#B76E4B` (terre cuite) |
+| Muted | `color-mix(ink 68%, bg)` |
+| Filet | `color-mix(ink 18%, bg)` |
+| Carte | `color-mix(bg 94%, ink)` |
+| Carte élevée | `color-mix(bg 82%, ink)` |
+| Ombre | `color-mix(ink 8%, transparent)` |
+| Rayon petit | `8px` |
+| Rayon moyen | `14px` |
+| Rayon grand | `22px` |
+| Pill | `999px` |
 
-Titres : Cormorant Garamond, puis Georgia. Interface : Inter, puis system-ui. Échelle basée sur 4/8 px, conteneur maximal 1440 px. Rayons 2–4 px pour les composants, 0 pour les cadres éditoriaux. Mouvement : transform/opacity, courbe `cubic-bezier(.22,1,.36,1)`, arrêt via `prefers-reduced-motion`.
+Titres : Cormorant Garamond, puis Georgia. Interface : Inter, puis system-ui. Échelle basée sur 4/8 px, conteneur maximal 1280 px. Rayons 8/14/22 px pour les composants, pill (999 px) pour les boutons et badges. Mouvement : transform/opacity, courbe `cubic-bezier(.22,1,.36,1)`, durée 420 ms, arrêt via `prefers-reduced-motion`.
 
 ## Composants et états
 
-- Boutons à libellé explicite, minimum 44 px de hauteur tactile, champagne pour l’action principale, contour fin pour l’action secondaire.
-- Champs avec libellés persistants, fond encre et focus champagne nettement visible.
-- Cartes et listes sur surfaces sombres, filets fins, sans ombre lourde ni grande forme arrondie.
-- États vides avec icône SVG filaire, chargements réservant leur espace et erreurs textuelles près de l’action concernée.
+- Boutons à libellé explicite, minimum 44 px de hauteur tactile, accent pour l'action principale, contour fin pour l'action secondaire.
+- Champs avec libellés persistants, fond lin et focus accent nettement visible.
+- Cartes et listes sur surfaces claires, filets fins, ombres légères et coins arrondis.
+- États vides avec icône SVG filaire, chargements réservant leur espace et erreurs textuelles près de l'action concernée.
 - Images de vêtements cadrées en 3:4, objet `cover`, espace réservé pendant le chargement ; les images des utilisateurs restent leurs fichiers existants.
-- Navigation bureau en en-tête ; navigation mobile fixe en bas avec les trois pages existantes, espace inférieur sûr. Aucun lien Profil n’est affiché car aucune page Profil n’existe.
+- Navigation bureau en en-tête ; navigation mobile fixe en bas avec les trois pages existantes, espace inférieur sûr. Aucun lien Profil n'est affiché car aucune page Profil n'existe.
 
 ## Responsive et accessibilité
 
-Mobile-first : 360/480/768/1024/1280/1536 px. La garde-robe utilise deux colonnes au téléphone puis 3–5 colonnes. Le planning passe en rangée scroll-snap au mobile et 7 colonnes sur grand écran. Les modales deviennent des feuilles basses au téléphone. Aucun contenu essentiel ne repose uniquement sur la couleur, focus clavier visible et mouvements réduits pris en compte.
+Mobile-first : 360/480/768/1024/1280/1536 px. La garde-robe utilise deux colonnes au téléphone puis 3–4 colonnes. Le planning passe en rangée scroll-snap au mobile et 7 colonnes sur grand écran. Les modales deviennent des feuilles basses au téléphone. Aucun contenu essentiel ne repose uniquement sur la couleur, focus clavier visible et mouvements réduits pris en compte.
 
 ## Anti-patterns proscrits
 
-Palette crème/terracotta/brun, cartes fortement arrondies, vêtements dessinés, emojis comme icônes, texte d’action seulement au survol, défilement horizontal de page, focus masqué, animations de dimensions, modification des règles métier ou identifiants consommés par le JavaScript.
+Vêtements dessinés, emojis comme icônes, texte d'action seulement au survol, défilement horizontal de page, focus masqué, animations de dimensions, modification des règles métier ou identifiants consommés par le JavaScript.
 
 ## Références
 

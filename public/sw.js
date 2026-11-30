@@ -1,4 +1,4 @@
-const CACHE_NAME = "styleai-static-v23";
+const CACHE_NAME = "styleai-static-v29";
 const STATIC_ASSETS = [
   "./",
   "./index.html",

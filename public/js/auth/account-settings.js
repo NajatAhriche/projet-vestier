@@ -5,7 +5,7 @@ import {
   deleteUser,
   reauthenticateWithCredential,
   signOut,
-  updateEmail,
+  verifyBeforeUpdateEmail,
   updatePassword,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
@@ -98,7 +98,10 @@ export async function logout({ reason = "manual", broadcast = true } = {}) {
 
 export async function updateAccountEmail(email, password) {
   await confirmPassword(password);
-  await updateEmail(auth.currentUser, email);
+  await verifyBeforeUpdateEmail(auth.currentUser, email, {
+    url: `${window.location.origin}/index.html`,
+    handleCodeInApp: false,
+  });
 }
 
 export async function updateAccountPassword(currentPassword, newPassword) {
@@ -219,8 +222,8 @@ export function setupAccountSettings() {
       if (action === "email") await updateAccountEmail(email, current);
       if (action === "password") await updateAccountPassword(current, value("account-new-password"));
       if (action === "delete") await deleteAccount(current);
-      message.textContent = "Modification enregistrée."; message.classList.add("is-success"); form.reset();
-      window.setTimeout(() => closeDialog(), 900);
+      message.textContent = action === "email" ? "Un email de vérification a été envoyé à votre nouvelle adresse. Cliquez sur le lien reçu pour confirmer le changement." : "Modification enregistrée."; message.classList.add("is-success"); form.reset();
+      window.setTimeout(() => closeDialog(), action === "email" ? 3000 : 900);
     } catch (error) { message.textContent = firebaseMessage(error); message.classList.add("is-error"); submit.disabled = false; }
   });
 }

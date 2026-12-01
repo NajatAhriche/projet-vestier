@@ -5,6 +5,14 @@ import {
 } from "../core/config.js";
 import { initAuth } from "../auth/auth.js";
 import { buildClothesQuery } from "./wardrobe-query.js";
+import { getClothPhotoUrl } from "../shared/demo-wardrobe.js";
+import {
+  CATALOG_ID_PREFIX,
+  EXAMPLE_CATALOG,
+  LEGACY_DEMO_IDS,
+  catalogDocId,
+  toClothData,
+} from "../shared/example-catalog.js";
 import { confirmDeletion, showToast } from "../core/ui-utils.js";
 import { extractDominantColors } from "./color-analysis.js";
 import {
@@ -250,8 +258,9 @@ function openEditModal(cloth) {
   setPattern(cloth.pattern === "motif" ? "motif" : "uni");
   selectColorsByName(cloth.colors);
 
-  if (cloth.imageUrl) {
-    imgPreview.src = cloth.imageUrl;
+  const photoUrl = getClothPhotoUrl(cloth);
+  if (photoUrl) {
+    imgPreview.src = photoUrl;
     imgPreview.style.display = "block";
   }
 }
@@ -851,6 +860,70 @@ window.deleteCloth = async (clothId) => {
   }
 };
 
+// Catalogue de pièces d'exemple (photos produits réelles)
+const catalogPanel = document.getElementById("catalog-panel");
+const installCatalogBtn = document.getElementById("install-catalog-btn");
+const removeCatalogBtn = document.getElementById("remove-catalog-btn");
+const catalogLegacyNote = document.getElementById("catalog-legacy-note");
+
+function updateCatalogPanel() {
+  if (!catalogPanel) return;
+  const installed = allClothes.some((cloth) => cloth.id?.startsWith(CATALOG_ID_PREFIX));
+  const hasLegacy = allClothes.some((cloth) => LEGACY_DEMO_IDS.includes(cloth.id));
+  catalogPanel.hidden = installed;
+  if (removeCatalogBtn) removeCatalogBtn.hidden = !installed;
+  if (catalogLegacyNote) catalogLegacyNote.hidden = !hasLegacy;
+}
+
+installCatalogBtn?.addEventListener("click", async () => {
+  if (!currentUser) return;
+  const hasLegacy = allClothes.some((cloth) => LEGACY_DEMO_IDS.includes(cloth.id));
+  const message = hasLegacy
+    ? `Ajouter ${EXAMPLE_CATALOG.length} pièces d’exemple et retirer les anciennes pièces de démonstration ?`
+    : `Ajouter ${EXAMPLE_CATALOG.length} pièces d’exemple à votre dressing ?`;
+  if (!window.confirm(message)) return;
+
+  installCatalogBtn.disabled = true;
+  installCatalogBtn.textContent = "Ajout en cours…";
+  try {
+    const clothesPath = `users/${currentUser.uid}/clothes`;
+    await Promise.all([
+      ...EXAMPLE_CATALOG.map((piece) =>
+        setDoc(doc(db, clothesPath, catalogDocId(piece)), {
+          ...toClothData(piece),
+          createdAt: serverTimestamp(),
+        }),
+      ),
+      ...(hasLegacy ? LEGACY_DEMO_IDS.map((id) => deleteDoc(doc(db, clothesPath, id))) : []),
+    ]);
+    showToast(`${EXAMPLE_CATALOG.length} pièces ajoutées à votre dressing`);
+  } catch (error) {
+    console.error("Erreur lors de l'ajout du catalogue :", error);
+    showToast("Impossible d’ajouter les pièces d’exemple", "error");
+  } finally {
+    installCatalogBtn.disabled = false;
+    installCatalogBtn.textContent = `Ajouter les ${EXAMPLE_CATALOG.length} pièces`;
+  }
+});
+
+removeCatalogBtn?.addEventListener("click", async () => {
+  if (!currentUser) return;
+  if (!window.confirm("Retirer toutes les pièces d’exemple de votre dressing ? Vos propres vêtements ne sont pas touchés.")) return;
+  removeCatalogBtn.disabled = true;
+  try {
+    const clothesPath = `users/${currentUser.uid}/clothes`;
+    await Promise.all(
+      EXAMPLE_CATALOG.map((piece) => deleteDoc(doc(db, clothesPath, catalogDocId(piece)))),
+    );
+    showToast("Pièces d’exemple retirées");
+  } catch (error) {
+    console.error("Erreur lors du retrait du catalogue :", error);
+    showToast("Impossible de retirer les pièces d’exemple", "error");
+  } finally {
+    removeCatalogBtn.disabled = false;
+  }
+});
+
 function createDeleteButton(clothId, title) {
   const button = document.createElement("button");
   button.className = "delete-btn";
@@ -970,6 +1043,7 @@ async function updateWardrobeSuggestion() {
 
 // Rendu de la grille de vêtements
 function renderClothes() {
+  updateCatalogPanel();
   updateWardrobeSuggestion();
   const clothesForFilter = currentFilter === "tous" ? allClothes : categoryClothes;
   const filteredClothes =
@@ -1002,14 +1076,15 @@ function renderClothes() {
       card.className = "cloth-card";
       const imageContainer = document.createElement("div");
       imageContainer.className = "cloth-img";
-      if (cloth.imageUrl) {
+      const photoUrl = getClothPhotoUrl(cloth);
+      if (photoUrl) {
         const image = document.createElement("img");
         image.className = "cloth-image";
         image.loading = "lazy";
         image.decoding = "async";
         image.width = 360;
         image.height = 480;
-        image.src = cloth.imageUrl;
+        image.src = photoUrl;
         image.alt = cloth.name || "Vêtement";
         imageContainer.appendChild(image);
       } else {

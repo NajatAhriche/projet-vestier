@@ -187,3 +187,30 @@ les variables inutilisées (`--ui-space-*`, `--color-*`, `--ink`, `--muted`,
 - Les règles métier (outfit-matcher.js) ne sont pas touchées par ces
   modifications.
 - `docs/design-system.md` mis à jour pour refléter la nouvelle palette.
+
+## Lookbook d'inspiration (1er décembre 2026)
+
+- `public/js/wardrobe/lookbook.js` affiche sur `wardrobe.html` une semaine de
+  looks femme / homme (7 + 7) à partir de vraies photos de mannequins
+  (Unsplash, `public/assets/img/looks/`).
+- **Écart assumé** : ces looks sont du contenu éditorial statique, décrit pièce
+  par pièce à partir de la photo. Ils ne passent pas par `outfit-matcher.js` et
+  ne respectent donc pas forcément la règle « exactement un pull ou un hoodie ».
+  Ils sont présentés comme « looks d'inspiration », jamais comme des tenues
+  générées à partir du dressing de l'utilisateur.
+- Les pièces de démonstration `tee`, `jeans` et `shirt` utilisent désormais des
+  photos Unsplash haute définition (`public/assets/img/demo/hq/`) ; les
+  fichiers d'origine sont conservés.
+- `npm test` : 111 tests réussis, 0 échec.
+
+## Catalogue de pièces d'exemple (1er décembre 2026)
+
+- `public/js/shared/example-catalog.js` : 26 pièces réelles (photos produits
+  Unsplash sans mannequin, `public/assets/img/catalog/`).
+- Installées à la demande depuis `wardrobe.html` (bouton « Ajouter les 26
+  pièces »), avec des identifiants fixes `styleai-catalog-*` : pas de doublon
+  si on clique deux fois. Les 9 anciennes pièces `styleai-demo-*` sont
+  supprimées au passage, après confirmation.
+- Chaque pièce a été vérifiée avec `migrateGarment` : type, slot et couleur
+  sont cohérents, aucune pièce n'est marquée « Couleur à vérifier ».
+- Les données respectent `isValidCloth` dans `firestore.rules`.

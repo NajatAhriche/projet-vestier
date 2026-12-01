@@ -12,7 +12,8 @@
     <link rel="modulepreload" href="js/outfits/index.js">
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/components.css">
-    <link rel="stylesheet" href="css/pages/wardrobe.css?v=20261129-v18">
+    <link rel="stylesheet" href="css/pages/wardrobe.css?v=20261201-v19">
+    <link rel="stylesheet" href="css/pages/lookbook.css?v=20261201-v2">
     <script src="js/core/theme.js?v=20261107-v12" defer></script>
 </head>
 <body>
@@ -46,7 +47,7 @@
             <div class="page-header dashboard-intro">
                 <div>
                     <p class="dashboard-kicker">Votre dressing, <span id="cloth-count">0</span> pièces</p>
-                    <h1>Ma<br>Garde-robe</h1>
+                    <h1>Ma garde-robe</h1>
                 </div>
                 <button id="open-modal-btn" class="btn btn-primary">+ Ajouter un vêtement</button>
             </div>
@@ -61,6 +62,49 @@
                 <a class="suggestion-action" href="outfits.html">Générer mes tenues de la semaine</a>
             </aside>
         </section>
+
+        <section id="lookbook" class="lookbook" aria-labelledby="lookbook-title">
+            <header class="lb-head">
+                <div>
+                    <p class="lb-eyebrow">Lookbook de la semaine</p>
+                    <h2 id="lookbook-title">Quoi porter, <em>sans y penser.</em></h2>
+                    <p class="lb-intro">Une tenue complète par jour : haut, bas, chaussures et accessoires, avec des couleurs qui s’accordent et les tendances de la saison.</p>
+                </div>
+                <div class="lb-gender" role="group" aria-label="Afficher les looks">
+                    <button type="button" data-gender="femme" aria-pressed="true">Femme</button>
+                    <button type="button" data-gender="homme" aria-pressed="false">Homme</button>
+                </div>
+            </header>
+            <article class="lb-feature" aria-live="polite"></article>
+            <ul class="lb-week" aria-label="Choisir un jour de la semaine"></ul>
+            <p class="lb-credit">Looks d’inspiration · photos Unsplash. Ajoutez vos vêtements pour des tenues composées avec votre propre dressing.</p>
+        </section>
+
+        <div class="wardrobe-section-head">
+            <div>
+                <p class="lb-eyebrow">Mon dressing</p>
+                <h2>Mes pièces</h2>
+            </div>
+            <button type="button" id="remove-catalog-btn" class="catalog-remove" hidden>Retirer les pièces d’exemple</button>
+        </div>
+
+        <aside id="catalog-panel" class="catalog-panel" aria-labelledby="catalog-title" hidden>
+            <div class="catalog-copy">
+                <p class="lb-eyebrow">Catalogue d’exemples</p>
+                <h3 id="catalog-title">26 vraies pièces pour composer vos tenues tout de suite.</h3>
+                <p>T-shirts, chemises, mailles, perfecto, jeans, baskets, bottines, escarpins, sacs et accessoires. Ajoutez-les à votre dressing : le générateur de tenues les utilisera comme vos propres vêtements.</p>
+                <p class="catalog-note" id="catalog-legacy-note" hidden>Les anciennes pièces de démonstration seront remplacées.</p>
+                <button type="button" id="install-catalog-btn" class="btn btn-primary">Ajouter les 26 pièces</button>
+            </div>
+            <ul class="catalog-preview" aria-hidden="true">
+                <li><img src="assets/img/catalog/perfecto-noir.jpg" alt="" loading="lazy" width="180" height="240"></li>
+                <li><img src="assets/img/catalog/pull-maille-beige.jpg" alt="" loading="lazy" width="180" height="240"></li>
+                <li><img src="assets/img/catalog/jean-clair.jpg" alt="" loading="lazy" width="180" height="240"></li>
+                <li><img src="assets/img/catalog/sac-rouge.jpg" alt="" loading="lazy" width="180" height="240"></li>
+                <li><img src="assets/img/catalog/bottines-marron.jpg" alt="" loading="lazy" width="180" height="240"></li>
+                <li><img src="assets/img/catalog/chemise-jean.jpg" alt="" loading="lazy" width="180" height="240"></li>
+            </ul>
+        </aside>
 
         <div class="filter-bar">
             <button type="button" class="filter-pill active" data-category="tous" aria-pressed="true">Tous</button>
@@ -214,6 +258,7 @@
         </section>
     </div>
     <script type="module" src="js/wardrobe/wardrobe.js"></script>
+    <script type="module" src="js/wardrobe/lookbook.js"></script>
   <script type="module" src="js/core/visual-effects.js"></script>
 </body>
 </html>

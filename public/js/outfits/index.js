@@ -1,5 +1,7 @@
 import { db } from "../core/config.js";
 import { initAuth } from "../auth/auth.js";
+import { getClothPhotoUrl } from "../shared/demo-wardrobe.js";
+import { canTryOn, createFittingButton } from "../shared/fitting-room.js";
 import {
   confirmDeletion,
   escapeHtml,
@@ -1331,13 +1333,14 @@ function renderOutfits(outfits, styleName, title = null) {
         pieceDiv.className = "outfit-piece";
 
         let thumbnail;
-        if (piece.imageUrl) {
+        const photoUrl = getClothPhotoUrl(piece);
+        if (photoUrl) {
           thumbnail = document.createElement("img");
           thumbnail.loading = "lazy";
           thumbnail.decoding = "async";
           thumbnail.width = 240;
           thumbnail.height = 320;
-          thumbnail.src = piece.imageUrl;
+          thumbnail.src = photoUrl;
           thumbnail.alt = piece.name || "Vêtement";
           thumbnail.className = "piece-thumb";
         } else {
@@ -1431,7 +1434,11 @@ function renderOutfits(outfits, styleName, title = null) {
         renderOutfits(updatedOutfits, styleName, outfitsTitle?.textContent);
         showToast(`Nouvelle tenue générée pour ${outfit.name} !`);
       });
-      card.appendChild(editButton);
+      const actions = document.createElement("div");
+      actions.className = "outfit-try-actions";
+      actions.append(editButton);
+      if (canTryOn(outfit.pieces)) actions.append(createFittingButton(outfit.pieces, "Essayer la tenue en 3D"));
+      card.appendChild(actions);
     } else {
       if (isSkipped) {
         const skippedMsg = document.createElement("div");

@@ -1,0 +1,39 @@
+.fitting-header,
+.outfit-try-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.fitting-header { justify-content: space-between; }
+.fitting-header h2 { margin: 0; }
+
+.fitting-room {
+  width: min(94vw, 33rem);
+  max-height: 92dvh;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 1.6rem);
+  overflow: auto;
+  color: var(--ui-ink);
+  background: var(--ui-card);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-lg);
+}
+
+.fitting-room::backdrop { background: rgb(18 27 24 / 65%); }
+.fitting-preview[hidden] { display: none; }
+.fitting-choice { margin: .85rem 0; padding: 0; border: 0; }
+.fitting-choice legend { margin-bottom: .35rem; }
+.fitting-choice label { display: inline-flex; gap: .4rem; align-items: center; margin-inline-end: .9rem; min-height: 44px; cursor: pointer; }
+.fitting-room input { accent-color: var(--ui-accent); }
+.fitting-stage {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #d5c7b5;
+  background: radial-gradient(ellipse at 48% 20%, #faf6ef 0%, #ebe3d8 55%, #cbbca8 100%);
+  border-radius: var(--ui-radius-md);
+}
+.fitting-stage canvas { display: block; width: auto; height: clamp(12rem, 48dvh, 23rem); max-width: 100%; margin: auto; }
+.fitting-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem 1rem; margin-top: .65rem; }
+.fitting-rotation { display: flex; flex: 1 1 14rem; align-items: center; gap: .45rem .8rem; }
+.fitting-rotation input { flex: 1; min-width: 7rem; }
+.fitting-detail { display: inline-flex; gap: .35rem; align-items: center; min-height: 44px; cursor: pointer; }
+.fitting-garments { display: flex; flex-wrap: wrap; gap: .35rem; margin: .85rem 0 0; padding: 0; list-style: none; font-size: .82rem; }
+.fitting-garments li { padding: .3rem .6rem; border: 1px solid var(--ui-line); border-radius: var(--ui-pill); }
+.outfit-try-actions { margin: auto .9rem .9rem; padding-top: .75rem; }
+.outfit-try-actions .edit-outfit-btn { margin: 0; }

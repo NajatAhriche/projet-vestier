@@ -3,12 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>StyleAI - Connexion</title>
+<title>StyleAI — Connexion</title>
 <meta name="description" content="Connectez-vous ou créez un compte StyleAI pour retrouver votre dressing et vos tenues.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<!-- Feuilles de style organisées -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/pages/login.css">
@@ -17,53 +16,132 @@
 <a class="skip-link" href="#main-content">Aller au contenu</a>
 <main id="main-content" class="auth-layout">
   <section class="auth-visual" aria-label="Présentation StyleAI">
-    <a class="brand" href="index.html">
-      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 2.5 14.6 9l6.9.4-5.3 4.4 1.8 6.7L12 16.8l-6 3.7 1.8-6.7-5.3-4.4L9.4 9 12 2.5Z"/></svg></span>StyleAI
-    </a>
-    <p class="visual-copy">Retrouve ton dressing, trouve ta tenue.</p>
+    <img class="auth-photo"
+      src="assets/img/dressing-editorial-1536.jpg"
+      srcset="assets/img/dressing-editorial-768.jpg 768w, assets/img/dressing-editorial-1536.jpg 1536w"
+      sizes="(max-width: 760px) 100vw, 55vw"
+      alt="" width="1536" height="1024" fetchpriority="high">
+
+    <a class="wordmark" href="index.html">StyleAI<span aria-hidden="true">.</span></a>
+
+
+    <div class="visual-bottom">
+      <p class="eyebrow">Le dressing numérique</p>
+      <p class="visual-copy">Votre dressing,<br><em>enfin bien rangé.</em></p>
+    </div>
   </section>
+
   <section class="auth-main">
+    <header class="auth-top">
+      <a class="wordmark wordmark-dark" href="index.html">StyleAI<span aria-hidden="true">.</span></a>
+      <a class="back-link" href="index.html"><span aria-hidden="true">←</span> Accueil</a>
+    </header>
+
     <div class="auth-card">
-      <h1>Connexion</h1>
-      <p class="auth-intro">Content de te revoir. Entre tes identifiants.</p>
+      <p class="eyebrow">Espace membre</p>
+      <h1>Bienvenue.</h1>
+      <p class="auth-intro">Retrouvez votre dressing, vos tenues et vos valises.</p>
+
       <div class="tabs" role="tablist" aria-label="Choix du formulaire">
         <button type="button" class="tab active" role="tab" aria-controls="login-form" data-target="login-form" aria-selected="true">Connexion</button>
         <button type="button" class="tab" role="tab" aria-controls="signup-form" data-target="signup-form" aria-selected="false">Créer un compte</button>
       </div>
+
       <div id="error-message" class="error-message" role="alert" aria-live="assertive"></div>
+
       <form id="login-form">
         <div class="form-group">
           <label for="login-email">Adresse e-mail</label>
-          <input type="email" id="login-email" required aria-required="true" aria-describedby="error-message" autocomplete="email" placeholder="prenom@exemple.fr">
+          <div class="field">
+            <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m3.5 6 8.5 7 8.5-7"/></svg>
+            <input type="email" id="login-email" required aria-required="true" aria-describedby="error-message" autocomplete="email" placeholder="prenom@exemple.fr">
+          </div>
         </div>
         <div class="form-group">
-          <label for="login-password">Mot de passe</label>
-          <input type="password" id="login-password" required aria-required="true" aria-describedby="error-message" autocomplete="current-password">
+          <div class="label-row">
+            <label for="login-password">Mot de passe</label>
+            <a href="#" id="forgot-password" class="forgot-password">Oublié ?</a>
+          </div>
+          <div class="field">
+            <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+            <input type="password" id="login-password" required aria-required="true" aria-describedby="error-message" autocomplete="current-password" placeholder="Votre mot de passe">
+            <button type="button" class="password-toggle" aria-controls="login-password" aria-pressed="false">Afficher</button>
+          </div>
         </div>
-        <a href="#" id="forgot-password" class="forgot-password">Mot de passe oublié ?</a>
-        <button type="submit" class="submit-btn u-inline-login-1">Se connecter</button>
+        <button type="submit" class="submit-btn">Se connecter <span aria-hidden="true">→</span></button>
         <p class="switch-copy">Pas encore de compte ? <a href="#" data-switch="signup-form">Créer un compte</a></p>
       </form>
+
       <form id="signup-form" class="signup-form">
         <div class="form-group">
           <label for="signup-name">Prénom</label>
-          <input type="text" id="signup-name" required aria-required="true" aria-describedby="error-message" autocomplete="given-name">
+          <div class="field">
+            <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c1.2-4 4.1-6 7.5-6s6.3 2 7.5 6"/></svg>
+            <input type="text" id="signup-name" required aria-required="true" aria-describedby="error-message" autocomplete="given-name" placeholder="Camille">
+          </div>
         </div>
         <div class="form-group">
           <label for="signup-email">Adresse e-mail</label>
-          <input type="email" id="signup-email" required aria-required="true" aria-describedby="error-message" autocomplete="email">
+          <div class="field">
+            <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m3.5 6 8.5 7 8.5-7"/></svg>
+            <input type="email" id="signup-email" required aria-required="true" aria-describedby="error-message" autocomplete="email" placeholder="prenom@exemple.fr">
+          </div>
         </div>
         <div class="form-group">
           <label for="signup-password">Mot de passe</label>
-          <input type="password" id="signup-password" required aria-required="true" aria-describedby="error-message" autocomplete="new-password">
+          <div class="field">
+            <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+            <input type="password" id="signup-password" required minlength="6" aria-required="true" aria-describedby="error-message signup-password-hint" autocomplete="new-password" placeholder="6 caractères minimum">
+            <button type="button" class="password-toggle" aria-controls="signup-password" aria-pressed="false">Afficher</button>
+          </div>
+          <div class="strength" aria-hidden="true"><i></i><i></i><i></i></div>
+          <small id="signup-password-hint" class="field-hint">Au moins 6 caractères. Mélangez lettres et chiffres pour plus de sécurité.</small>
         </div>
-        <button type="submit" class="submit-btn">Créer mon compte</button>
+        <button type="submit" class="submit-btn">Créer mon compte <span aria-hidden="true">→</span></button>
         <p class="switch-copy">Déjà un compte ? <a href="#" data-switch="login-form">Se connecter</a></p>
       </form>
     </div>
+
+    <ul class="trust" aria-label="Nos engagements">
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5.5c0 4.3 2.9 8 7 9.5 4.1-1.5 7-5.2 7-9.5V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span><strong>Privé</strong>Votre dressing n’est visible que par vous</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="11" height="15" rx="1.5"/><rect x="14" y="9" width="7" height="11" rx="1.5"/></svg>
+        <span><strong>Synchronisé</strong>Sur ordinateur et téléphone</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.4 9l5.9.5-4.5 3.9 1.4 5.8L12 16.1l-5.2 3.1 1.4-5.8-4.5-3.9L9.6 9 12 3.5Z"/></svg>
+        <span><strong>Gratuit</strong>Sans engagement</span>
+      </li>
+    </ul>
   </section>
 </main>
+<script type="module">
+  document.querySelectorAll(".password-toggle").forEach((button) => {
+    button.addEventListener("click", () => {
+      const input = document.getElementById(button.getAttribute("aria-controls"));
+      if (!input) return;
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      button.textContent = show ? "Masquer" : "Afficher";
+      button.setAttribute("aria-pressed", String(show));
+    });
+  });
+
+  const signupPassword = document.getElementById("signup-password");
+  const strength = document.querySelector(".strength");
+  signupPassword?.addEventListener("input", () => {
+    const value = signupPassword.value;
+    let score = 0;
+    if (value.length >= 6) score++;
+    if (value.length >= 10) score++;
+    if (/\d/.test(value) && /[a-z]/i.test(value)) score++;
+    strength.dataset.score = value ? String(Math.max(score, 1)) : "0";
+  });
+</script>
 <script type="module" src="js/auth/login.js" defer></script>
-  <script type="module" src="js/core/visual-effects.js"></script>
+<script type="module" src="js/core/visual-effects.js"></script>
 </body>
 </html>

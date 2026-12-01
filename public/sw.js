@@ -1,4 +1,4 @@
-const CACHE_NAME = "styleai-static-v29";
+const CACHE_NAME = "styleai-static-v39";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -19,6 +19,15 @@ const STATIC_ASSETS = [
   "./assets/img/fashion-editorial-1600.webp",
   "./assets/img/tailor-atelier-640.webp",
   "./assets/img/tailor-atelier-1200.webp",
+  "./assets/img/demo/shirt.jpg",
+  "./assets/img/demo/sweater.jpg",
+  "./assets/img/demo/trousers.jpg",
+  "./assets/img/demo/loafers.jpg",
+  "./assets/img/demo/tee.jpg",
+  "./assets/img/demo/hoodie.jpg",
+  "./assets/img/demo/jeans.jpg",
+  "./assets/img/demo/sneakers.jpg",
+  "./assets/img/demo/coat.jpg",
   "./js/core/config.js",
   "./js/auth/auth.js",
   "./js/core/ui-utils.js",
@@ -34,6 +43,7 @@ const STATIC_ASSETS = [
   "./js/shared/styles/style-utils.js",
   "./js/shared/outfit-matcher.js",
   "./js/shared/outfit-generator.js",
+  "./js/shared/demo-wardrobe.js",
   "./js/trip/trip-planner.js",
   "./js/trip/trip.js",
   "./js/outfits/index.js",

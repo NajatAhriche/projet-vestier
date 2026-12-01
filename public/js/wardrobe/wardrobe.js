@@ -14,6 +14,7 @@ import {
   toClothData,
 } from "../shared/example-catalog.js";
 import { confirmDeletion, showToast } from "../core/ui-utils.js";
+import { validateClothOnServer } from "../core/api-client.js";
 import { extractDominantColors } from "./color-analysis.js";
 import {
   classifyGarment,
@@ -33,7 +34,6 @@ import {
   addDoc,
   deleteDoc,
   doc,
-  getDoc,
   getDocs,
   limit,
   onSnapshot,
@@ -213,6 +213,7 @@ function openModal() {
   editingClothImageUrl = null;
   analysisVersion += 1;
   modalOverlay.classList.add("active");
+  modalOverlay.setAttribute("aria-hidden", "false");
   const addModal = modalOverlay.querySelector(".modal");
   if (addModal) addModal.scrollTop = 0;
   document.body.classList.add("modal-open");
@@ -267,6 +268,7 @@ function openEditModal(cloth) {
 
 function closeModal() {
   modalOverlay.classList.remove("active");
+  modalOverlay.setAttribute("aria-hidden", "true");
   document.body.classList.remove("modal-open");
   if (previewObjectUrl) {
     URL.revokeObjectURL(previewObjectUrl);
@@ -276,6 +278,9 @@ function closeModal() {
 
 openModalBtn?.addEventListener("click", openModal);
 closeBtns.forEach((btn) => btn.addEventListener("click", closeModal));
+modalOverlay?.addEventListener("click", (event) => {
+  if (event.target === modalOverlay) closeModal();
+});
 
 uploadArea?.addEventListener("click", (event) => {
   // Les boutons « photo » et « image » gèrent leur propre sélecteur.
@@ -476,8 +481,11 @@ cameraModal?.addEventListener("click", (event) => {
   if (event.target === cameraModal) closeCameraCapture();
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && cameraModal?.classList.contains("active")) {
+  if (event.key !== "Escape") return;
+  if (cameraModal?.classList.contains("active")) {
     closeCameraCapture();
+  } else if (modalOverlay?.classList.contains("active")) {
+    closeModal();
   }
 });
 
@@ -631,12 +639,6 @@ addClothForm?.addEventListener("submit", async (e) => {
   };
 
   try {
-    let imageUrl = editingClothId ? editingClothImageUrl : null;
-    if (selectedFile) {
-      const optimizedFile = await optimizeImageForUpload(selectedFile);
-      imageUrl = await uploadToCloudinary(optimizedFile);
-    }
-
     const selectedColors = document.getElementById("cloth-colors").value;
     if (!selectedColors) {
       showToast(
@@ -668,6 +670,12 @@ addClothForm?.addEventListener("submit", async (e) => {
       return;
     }
 
+    let imageUrl = editingClothId ? editingClothImageUrl : null;
+    if (selectedFile) {
+      const optimizedFile = await optimizeImageForUpload(selectedFile);
+      imageUrl = await uploadToCloudinary(optimizedFile);
+    }
+
     const detectedType = detectGarmentType(nameValue, categoryValue);
     const resolvedSlot = TYPE_TO_SLOT[detectedType] || null;
     const colorResolution = resolveGarmentColors(
@@ -675,7 +683,7 @@ addClothForm?.addEventListener("submit", async (e) => {
       selectedColors,
     );
 
-    const clothData = {
+    const localClothData = {
       name: nameValue,
       type: detectedType,
       slot: resolvedSlot,
@@ -687,6 +695,21 @@ addClothForm?.addEventListener("submit", async (e) => {
       description: descriptionValue,
       imageUrl: imageUrl,
     };
+
+    const serverValidation = await validateClothOnServer({
+      name: nameValue,
+      category: categoryValue,
+      pattern: localClothData.pattern,
+      colors: selectedColors,
+      description: descriptionValue,
+      imageUrl,
+    });
+    if (serverValidation && !serverValidation.valid) {
+      showToast(serverValidation.message || "Vêtement refusé par le serveur.", "error");
+      restoreSubmitLabel();
+      return;
+    }
+    const clothData = serverValidation?.cloth || localClothData;
 
     if (editingClothId) {
       await updateDoc(doc(db, `users/${currentUser.uid}/clothes`, editingClothId), {
@@ -845,10 +868,17 @@ function getCreatedAtMillis(cloth) {
   return typeof cloth.createdAt === "number" ? cloth.createdAt : 0;
 }
 
+function findLoadedClothById(clothId) {
+  return (
+    categoryClothes.find((item) => item.id === clothId) ||
+    allClothes.find((item) => item.id === clothId) ||
+    null
+  );
+}
+
 // Suppression d'un vêtement
 window.deleteCloth = async (clothId) => {
-  const cloth = categoryClothes.find((item) => item.id === clothId) ||
-    allClothes.find((item) => item.id === clothId);
+  const cloth = findLoadedClothById(clothId);
   if (!(await confirmDeletion("garment", cloth))) return;
 
   try {
@@ -980,16 +1010,18 @@ async function updateWardrobeSuggestion() {
 
   if (!todayOutfit && currentUser) {
     try {
-      const snap = await getDoc(
-        doc(db, `users/${currentUser.uid}/outfits`, "currentWeek"),
+      const outfitsSnap = await getDocs(
+        query(collection(db, `users/${currentUser.uid}/outfits`), limit(10)),
       );
-      if (snap.exists()) {
-        const data = snap.data();
-        if (Array.isArray(data?.outfits)) {
-          todayOutfit =
-            data.outfits.find((o) => o.name?.toLowerCase().includes(todayLabel.toLowerCase())) ||
-            data.outfits.find((o) => !o.isSkipped && !o.isError && o.pieces?.length);
-        }
+      const savedWeeks = outfitsSnap.docs
+        .map((savedDoc) => savedDoc.data())
+        .filter((data) => Array.isArray(data?.outfits) && data.outfits.length > 0)
+        .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+      const latestOutfits = savedWeeks[0]?.outfits;
+      if (Array.isArray(latestOutfits)) {
+        todayOutfit =
+          latestOutfits.find((o) => o.name?.toLowerCase().includes(todayLabel.toLowerCase())) ||
+          latestOutfits.find((o) => !o.isSkipped && !o.isError && o.pieces?.length);
       }
     } catch {
       // ignore
@@ -1013,12 +1045,20 @@ async function updateWardrobeSuggestion() {
 
   // 2. Si aucune semaine générée mais présence de vêtements, composer une suggestion
   if (allClothes.length >= 2) {
-    const haut = allClothes.find((c) => c.category === "haut" || normalizeGarmentSlot(c) === SLOTS.BASE);
+    const base = allClothes.find((c) => normalizeGarmentSlot(c) === SLOTS.BASE);
+    const pull = allClothes.find((c) => normalizeGarmentSlot(c) === SLOTS.COUCHE && c.type === GARMENT_TYPES.PULL);
+    const hoodie = base?.type === GARMENT_TYPES.TSHIRT
+      ? allClothes.find((c) => normalizeGarmentSlot(c) === SLOTS.COUCHE && c.type === GARMENT_TYPES.HOODIE)
+      : null;
+    const warmLayer = pull || hoodie;
     const bas = allClothes.find((c) => c.category === "bas" || normalizeGarmentSlot(c) === SLOTS.BAS);
+    const robe = allClothes.find((c) => c.category === "robe" || normalizeGarmentSlot(c) === SLOTS.ROBE);
     const chaussures = allClothes.find((c) => c.category === "chaussures" || normalizeGarmentSlot(c) === SLOTS.CHAUSSURES);
     const manteau = allClothes.find((c) => c.category === "manteau" || normalizeGarmentSlot(c) === SLOTS.VESTE);
 
-    const pieces = [manteau, haut, bas, chaussures].filter(Boolean);
+    const pieces = robe
+      ? [manteau, robe, pull, chaussures].filter(Boolean)
+      : [manteau, base, warmLayer, bas, chaussures].filter(Boolean);
     if (pieces.length >= 2) {
       if (suggestionTitle) {
         suggestionTitle.textContent = `Suggestion pour ${todayLabel}`;
@@ -1035,10 +1075,13 @@ async function updateWardrobeSuggestion() {
     }
   }
 
-  if (allClothes.length === 0) {
-    if (suggestionTitle) suggestionTitle.textContent = "Suggestion du jour";
-    suggestionList.innerHTML = "<li>Ajoute des vêtements à ton dressing pour voir la suggestion.</li>";
-  }
+  if (suggestionTitle) suggestionTitle.textContent = "Suggestion du jour";
+  suggestionList.replaceChildren();
+  const emptyItem = document.createElement("li");
+  emptyItem.textContent = allClothes.length === 0
+    ? "Ajoute des vêtements à ton dressing pour voir la suggestion."
+    : "Ajoute encore quelques pièces (haut, pull ou hoodie, bas, chaussures) pour voir une suggestion.";
+  suggestionList.appendChild(emptyItem);
 }
 
 // Rendu de la grille de vêtements
@@ -1159,7 +1202,7 @@ function renderClothes() {
 clothesGrid?.addEventListener("click", (event) => {
   const editButton = event.target.closest("[data-edit-cloth]");
   if (editButton) {
-    const cloth = allClothes.find((item) => item.id === editButton.dataset.editCloth);
+    const cloth = findLoadedClothById(editButton.dataset.editCloth);
     openEditModal(cloth);
     return;
   }

@@ -451,44 +451,65 @@ function generateOutfits(
   return outfits.slice(0, count);
 }
 
-/**
- * Ajoute visuellement une cravate ou un nœud papillon à une tenue Chic déjà
- * sauvegardée, si la garde-robe en possède un et que la base est une chemise.
- * Cela évite qu'une ancienne tenue Chic reste sans accessoire de cou.
- */
-function withChicNeckwear(outfit, styleKey) {
-  if (styleKey !== "chic" || !Array.isArray(outfit.pieces) || outfit.pieces.length === 0) {
-    return outfit;
-  }
-  if (outfit.pieces.some(isFormalNeckwear)) return outfit;
+const ALLOWED_WEEK_DAY_KEYS = new Set([
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+]);
 
-  const base = outfit.pieces.find((piece) => normalizeGarmentSlot(piece) === SLOTS.BASE);
-  if (!base || !isShirt(base)) return outfit;
-
-  const neckwear = userClothes.find(
-    (piece) =>
-      isFormalNeckwear(piece) &&
-      normalizeGarmentSlot(piece) === SLOTS.ACCESSOIRE,
-  );
-  if (!neckwear || outfit.pieces.some((piece) => piece.id === neckwear.id)) {
-    return outfit;
-  }
-
-  const candidate = {
-    ...outfit,
-    style: styleKey,
-    pieces: [...outfit.pieces, neckwear],
-  };
-  return validateOutfit(candidate, styleKey, outfit.weather || null).isValid
-    ? candidate
-    : outfit;
+function truncateText(value, maxLength) {
+  const text = String(value ?? "");
+  return text.length > maxLength ? text.slice(0, maxLength) : text;
 }
 
 /**
- * Dernier verrou déterministe avant l'affichage : une tenue invalide est
- * réparée si possible, sinon transformée en carte d'erreur explicite. Une
- * tenue invalide n'est jamais rendue telle quelle.
+ * Normalise une tenue pour respecter strictement le schéma Firestore `isValidOutfitEntry`.
+ * Supprime les champs temporaires d'interface (ex. `_editHistory`, `repaired`).
+ * @param {object} outfit
+ * @returns {object}
  */
+export function sanitizeOutfitForStorage(outfit) {
+  const source = outfit && typeof outfit === "object" ? outfit : {};
+  const entry = {
+    pieces: Array.isArray(source.pieces) ? source.pieces.slice(0, 20) : [],
+  };
+
+  if (source.id != null) entry.id = truncateText(source.id, 100);
+  if (ALLOWED_WEEK_DAY_KEYS.has(source.dayKey)) entry.dayKey = source.dayKey;
+  if (source.name != null) entry.name = truncateText(source.name, 80);
+
+  const normalizedStyle = normalizeRequestedStyle(source.style);
+  entry.style = normalizedStyle || "";
+
+  if (source.styleBadge != null) {
+    entry.styleBadge = truncateText(source.styleBadge, 40);
+  }
+  if (Array.isArray(source.missingSlots)) {
+    entry.missingSlots = source.missingSlots.slice(0, 10).map((slot) => String(slot));
+  }
+  if (source.description != null) {
+    entry.description = truncateText(source.description, 500);
+  }
+  if (source.manque === null) {
+    entry.manque = null;
+  } else if (source.manque != null) {
+    entry.manque = truncateText(source.manque, 200);
+  }
+  if (source.weather === null || (source.weather && typeof source.weather === "object" && !Array.isArray(source.weather))) {
+    entry.weather = source.weather;
+  }
+  if (source.weatherSummary != null) {
+    entry.weatherSummary = truncateText(source.weatherSummary, 200);
+  }
+  if (typeof source.isError === "boolean") entry.isError = source.isError;
+  if (typeof source.isSkipped === "boolean") entry.isSkipped = source.isSkipped;
+
+  return entry;
+}
 
 export {
   classifyClothing,

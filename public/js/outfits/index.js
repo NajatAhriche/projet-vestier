@@ -3,8 +3,10 @@ import { initAuth } from "../auth/auth.js";
 import { getClothPhotoUrl } from "../shared/demo-wardrobe.js";
 import { canTryOn, createFittingButton } from "../shared/fitting-room.js";
 import {
+  confirmAction,
   confirmDeletion,
   escapeHtml,
+  isSafeImageUrl,
   showToast,
 } from "../core/ui-utils.js";
 import { validateOutfitOnServer } from "../core/api-client.js";
@@ -41,7 +43,7 @@ import {
   setDoc,
   updateDoc,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { generateOutfits } from "../shared/outfit-generator.js";
+import { generateOutfits, sanitizeOutfitForStorage } from "../shared/outfit-generator.js";
 import {
   CANONICAL_STYLES,
   getStyleLabel,
@@ -581,7 +583,7 @@ async function saveWeeklyOutfits(outfits, notify = false) {
 
   const payload = {
     updatedAt: new Date().toISOString(),
-    outfits,
+    outfits: outfits.slice(0, 7).map(sanitizeOutfitForStorage),
   };
 
   try {
@@ -777,11 +779,14 @@ function loadUserClothes() {
 
 // Action discrète : Réinitialiser la semaine avec confirmation
 resetWeekBtn?.addEventListener("click", async () => {
-  if (
-    !window.confirm(
-      "Voulez-vous réinitialiser le style de tous les jours sur « Aucun style » ?",
-    )
-  ) {
+  const confirmed = await confirmAction({
+    kicker: "Réinitialisation",
+    title: "Réinitialiser la semaine",
+    message: "Voulez-vous réinitialiser le style de tous les jours sur « Aucun style » ?",
+    confirmLabel: "Réinitialiser",
+    cancelLabel: "Annuler",
+  });
+  if (!confirmed) {
     return;
   }
   WEEK_DAYS.forEach(({ key }) => {
@@ -866,8 +871,8 @@ async function generateSingleDayOutfit(dayKey, { silent = false } = {}) {
           id: `outfit-${dayIndex + 1}`,
           dayKey: day.key,
           name: day.label,
-          style: chicRes.style,
-          styleBadge: chicRes.style,
+          style: styleName,
+          styleBadge: getStyleLabel(styleName),
           pieces: chicRes.pieces,
           description: chicRes.justification,
           weather,
@@ -1048,8 +1053,8 @@ async function generateWeeklyOutfitsReliable() {
               id: `outfit-${dayIndex + 1}`,
               dayKey: day.key,
               name: day.label,
-              style: chicRes.style,
-              styleBadge: chicRes.style,
+              style: styleName,
+              styleBadge: getStyleLabel(styleName),
               pieces: chicRes.pieces,
               description: chicRes.justification,
               weather,
@@ -1144,12 +1149,13 @@ async function generateWeeklyOutfitsReliable() {
         await new Promise((resolve) => setTimeout(resolve, 250));
         await generateSingleDayOutfit(dayKey, { silent: true });
       }
+      hasErrors = latestGeneratedOutfits.some((outfit) => outfit.isError);
     }
 
     if (plannerStatus) {
       plannerStatus.textContent = hasErrors
         ? "Certaines journées n’ont pas pu être composées (bouton « Réessayer » disponible)."
-        : "Les 7 journées ont été générées et enregistrées avec succès !";
+        : "Les 7 journées ont été composées avec succès. Clique sur « Sauvegarder ma semaine » pour les conserver.";
     }
 
     outfitsContainer?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1394,17 +1400,26 @@ function renderOutfits(outfits, styleName, title = null) {
         seenSignatures.add(currentSignature);
         const currentPieceIds = new Set(outfit.pieces.map((piece) => piece.id));
 
+        const targetStyleKey = normalizeRequestedStyle(outfit.style) || "casual";
         let replacement = null;
         for (let offset = 0; offset < 12 && !replacement; offset += 1) {
           const alternatives = generateOutfits(
             userClothes,
-            outfit.style,
+            targetStyleKey,
             6,
             offset * 7 + 1,
             outfit.weather || null,
             currentPieceIds,
           );
           replacement = alternatives.find((candidate) => {
+            if (targetStyleKey === "chic") {
+              const hasDressShoes = candidate.pieces.some(
+                (piece) =>
+                  piece.type === GARMENT_TYPES.CHAUSSURES_VILLE ||
+                  piece.type === GARMENT_TYPES.BOTTES,
+              );
+              if (!hasDressShoes) return false;
+            }
             const signature = candidate.pieces
               .map((piece) => piece.id)
               .sort()
@@ -1417,6 +1432,8 @@ function renderOutfits(outfits, styleName, title = null) {
           return;
         }
 
+        replacement.style = targetStyleKey;
+        replacement.styleBadge = getStyleLabel(targetStyleKey);
         replacement.name = outfit.name;
         replacement.dayKey = outfit.dayKey;
         replacement.weather = outfit.weather;

@@ -16,6 +16,7 @@ service cloud.firestore {
         && data.category is string
         && data.category in ['haut', 'bas', 'robe', 'manteau', 'chaussures', 'accessoires', 'ensemble']
         && data.type is string
+        && data.type.size() > 0
         && data.type.size() <= 30
         && (data.slot == null || data.slot in ['BASE', 'COUCHE', 'VESTE', 'BAS', 'ROBE', 'CHAUSSURES', 'ACCESSOIRE'])
         && (!('pattern' in data) || (data.pattern is string && data.pattern.size() <= 30))
@@ -23,7 +24,7 @@ service cloud.firestore {
         && data.colors.size() > 0
         && data.colors.size() <= 200
         && (!('description' in data) || (data.description is string && data.description.size() <= 500))
-        && (!('imageUrl' in data) || data.imageUrl == null || (data.imageUrl is string && data.imageUrl.size() <= 1000))
+        && (!('imageUrl' in data) || data.imageUrl == null || (data.imageUrl is string && data.imageUrl.size() <= 1000 && (data.imageUrl == '' || data.imageUrl.matches('^https://.*'))))
         && (!('colorSource' in data) || data.colorSource is string)
         && (!('colorConfidence' in data) || data.colorConfidence is string);
     }

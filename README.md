@@ -47,7 +47,13 @@ L'application et l'API sont servies sur :
 Le port et l'hôte peuvent être changés :
 
 ```bash
+# macOS / Linux (bash/zsh)
 PORT=8080 HOST=127.0.0.1 npm start
+```
+
+```powershell
+# Windows PowerShell
+$env:PORT = 8080; $env:HOST = "127.0.0.1"; npm start
 ```
 
 ### Variante Firebase Hosting Emulator
@@ -84,14 +90,13 @@ npm run test:style-rules
 | Méthode | Route | Description |
 | --- | --- | --- |
 | GET | `/api/health` | État du serveur. |
+| POST | `/api/clothes/validate` | Valide et normalise un vêtement : `{ cloth }` (`name`, `category`, `colors`, `pattern`, `description`, `imageUrl`). |
 | POST | `/api/outfits/validate` | Valide une tenue : `{ pieces, style, weather }`. |
 | POST | `/api/outfits/check-wardrobe` | Vérifie si une garde-robe permet une tenue : `{ wardrobe, style }`. |
 | POST | `/api/outfits/chic` | Compose une tenue Chic ou Minimaliste : `{ wardrobe, style, weather, avoidIds }`. |
 | POST | `/api/outfits/validate-response` | Valide et corrige une réponse d'agent IA : `{ response, wardrobe, style, weather }`. |
 
-Toutes les entrées sont validées côté serveur (types, longueurs, styles autorisés,
-bornes météo). Les erreurs de payload renvoient un JSON `400` avec un message
-explicite.
+Toutes les entrées sont validées côté serveur (types, longueurs, protocoles d'URL `https://`, styles autorisés, bornes météo). Les erreurs de payload renvoient un JSON `400` avec un message explicite.
 
 ## Structure du projet
 
@@ -147,9 +152,10 @@ firebase deploy --only firestore:rules
 
 ## Limites connues
 
-- Le CRUD de la garde-robe passe directement par le SDK Firebase client ; les
-  règles Firestore valident les écritures côté serveur, mais il n'existe pas
-  encore d'API CRUD HTTP dédiée.
+- La persistance CRUD de la garde-robe passe par le SDK Firebase client avec
+  validation et normalisation préalable via `POST /api/clothes/validate` et
+  contrôle serveur dans `firestore.rules`. Il n'y a pas d'écriture Firestore via
+  Firebase Admin sur le serveur Node.
 - Aucune Cloud Function n'est nécessaire ou déployée ; l'API locale est portée
   par `server.js`.
 - La photo de la spécification manuscrite de la séance 1 est manquante

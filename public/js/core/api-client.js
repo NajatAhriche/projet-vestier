@@ -6,7 +6,39 @@
  */
 
 const VALIDATION_ENDPOINT = "/api/outfits/validate";
+const CLOTH_VALIDATION_ENDPOINT = "/api/clothes/validate";
 const REQUEST_TIMEOUT_MS = 2500;
+
+/**
+ * Valide et normalise un vêtement côté serveur avant enregistrement Firestore.
+ * Retourne `null` si l'API locale est absente (hébergement statique seul).
+ * @param {object} cloth
+ * @returns {Promise<{valid: boolean, cloth?: object, message?: string}|null>}
+ */
+export async function validateClothOnServer(cloth) {
+  if (!cloth || typeof cloth !== "object") return null;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(CLOTH_VALIDATION_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cloth }),
+      signal: controller.signal,
+    });
+    const result = await response.json().catch(() => null);
+    if (response.status === 400 && result?.message) {
+      return { valid: false, message: result.message };
+    }
+    if (!response.ok || !result?.valid || !result?.cloth) return null;
+    return result;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 /**
  * Envoie une tenue au serveur pour validation métier.

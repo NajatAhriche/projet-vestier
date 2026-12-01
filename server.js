@@ -13,8 +13,11 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
+  TYPE_TO_SLOT,
   checkWardrobeCompleteness,
+  detectGarmentType,
   resolveFormalOutfit,
+  resolveGarmentColors,
   validateMatcherResponse,
   validateOutfit,
 } from "./public/js/shared/outfit-matcher.js";
@@ -24,6 +27,7 @@ const DEFAULT_PORT = Number(process.env.PORT) || 5000;
 const DEFAULT_HOST = process.env.HOST || "127.0.0.1";
 const MAX_BODY_BYTES = 1_000_000;
 const ALLOWED_STYLES = new Set(["casual", "chic", "minimaliste", "rock", "streetwear"]);
+const ALLOWED_PATTERNS = new Set(["uni", "motif"]);
 const ALLOWED_CATEGORIES = new Set([
   "haut",
   "bas",
@@ -149,6 +153,79 @@ function validatePieceInput(piece, index) {
     return `pieces[${index}].category invalide.`;
   }
   return null;
+}
+
+function validateClothPayload(cloth) {
+  if (!isPlainObject(cloth)) {
+    return { error: "Le vêtement doit être un objet JSON." };
+  }
+  const name = typeof cloth.name === "string" ? cloth.name.trim() : "";
+  if (name.length === 0) {
+    return { error: "Le nom du vêtement est obligatoire." };
+  }
+  if (name.length > 80) {
+    return { error: "Le nom du vêtement ne doit pas dépasser 80 caractères." };
+  }
+  if (typeof cloth.category !== "string" || !ALLOWED_CATEGORIES.has(normalizeStyle(cloth.category))) {
+    return { error: "La catégorie du vêtement est invalide." };
+  }
+  const category = normalizeStyle(cloth.category);
+
+  const colors = typeof cloth.colors === "string" ? cloth.colors.trim() : "";
+  if (colors.length === 0) {
+    return { error: "Au moins une couleur est obligatoire." };
+  }
+  if (colors.length > 200) {
+    return { error: "Le champ couleurs ne doit pas dépasser 200 caractères." };
+  }
+
+  const pattern = cloth.pattern == null || cloth.pattern === ""
+    ? "uni"
+    : typeof cloth.pattern === "string"
+      ? normalizeStyle(cloth.pattern)
+      : null;
+  if (!pattern || !ALLOWED_PATTERNS.has(pattern)) {
+    return { error: "Le motif doit être 'uni' ou 'motif'." };
+  }
+
+  if (cloth.description != null && typeof cloth.description !== "string") {
+    return { error: "La description doit être une chaîne." };
+  }
+  const description = typeof cloth.description === "string" ? cloth.description.trim() : "";
+  if (description.length > 500) {
+    return { error: "La description ne doit pas dépasser 500 caractères." };
+  }
+
+  let imageUrl = null;
+  if (cloth.imageUrl != null && cloth.imageUrl !== "") {
+    if (typeof cloth.imageUrl !== "string" || cloth.imageUrl.length > 1000) {
+      return { error: "L'URL de l'image est invalide ou trop longue." };
+    }
+    if (!/^https:\/\//i.test(cloth.imageUrl.trim())) {
+      return { error: "L'URL de l'image doit utiliser le protocole HTTPS." };
+    }
+    imageUrl = cloth.imageUrl.trim();
+  }
+
+  const detectedType = detectGarmentType(name, category);
+  const resolvedSlot = TYPE_TO_SLOT[detectedType] || null;
+  const colorResolution = resolveGarmentColors({ name, colors }, colors);
+
+  return {
+    error: null,
+    cloth: {
+      name,
+      category,
+      type: detectedType,
+      slot: resolvedSlot,
+      pattern,
+      colors,
+      colorSource: "user",
+      colorConfidence: colorResolution.colorConfidence,
+      description,
+      imageUrl,
+    },
+  };
 }
 
 function validatePiecesInput(pieces, { min = 1, max = 30 } = {}) {
@@ -289,6 +366,17 @@ async function handleApi(request, response, pathname) {
     return true;
   }
 
+  if (pathname === "/api/clothes/validate" && request.method === "POST") {
+    const body = await readJsonBody(request);
+    const validation = validateClothPayload(body.cloth ?? body);
+    if (validation.error) throw new HttpError(400, validation.error);
+    sendJson(response, 200, {
+      valid: true,
+      cloth: validation.cloth,
+    });
+    return true;
+  }
+
   if (pathname === "/api/outfits/validate" && request.method === "POST") {
     const body = await readJsonBody(request);
     const piecesError = validatePiecesInput(body.pieces, { min: 1, max: 20 });
@@ -324,8 +412,8 @@ async function handleApi(request, response, pathname) {
     if (piecesError) throw new HttpError(400, piecesError);
     const styleResult = validateStyleInput(body.style, "chic");
     if (styleResult.error) throw new HttpError(400, styleResult.error);
-    if (body.avoidIds != null && !Array.isArray(body.avoidIds)) {
-      throw new HttpError(400, "avoidIds doit être un tableau.");
+    if (body.avoidIds != null && (!Array.isArray(body.avoidIds) || body.avoidIds.length > 500)) {
+      throw new HttpError(400, "avoidIds doit être un tableau de 500 identifiants maximum.");
     }
     const weatherError = validateWeatherInput(body.weather);
     if (weatherError) throw new HttpError(400, weatherError);
@@ -340,6 +428,9 @@ async function handleApi(request, response, pathname) {
 
   if (pathname === "/api/outfits/validate-response" && request.method === "POST") {
     const body = await readJsonBody(request);
+    if (body.response === undefined) {
+      throw new HttpError(400, "response est obligatoire.");
+    }
     const piecesError = validatePiecesInput(body.wardrobe, { min: 0, max: 200 });
     if (piecesError) throw new HttpError(400, piecesError);
     const styleResult = body.style ? validateStyleInput(body.style) : { error: null, style: null };

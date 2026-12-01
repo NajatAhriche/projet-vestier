@@ -20,7 +20,7 @@ const item = (key, name, category, type, colors, description, pattern = "uni") =
   colors,
   pattern,
   description,
-  imageUrl: `${IMG}${key}.jpg`,
+  photo: `${IMG}${key}.jpg`,
 });
 
 export const EXAMPLE_CATALOG = [
@@ -74,6 +74,9 @@ export function toClothData(piece) {
     colorConfidence: "certain",
     isContradictory: false,
     description: piece.description,
-    imageUrl: piece.imageUrl,
+    // Pas d'imageUrl : firestore.rules n'accepte que des URL https.
+    // La photo locale est retrouvée via catalogKey (voir demo-wardrobe.js).
+    imageUrl: null,
+    catalogKey: piece.key,
   };
 }

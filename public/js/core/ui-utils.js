@@ -16,6 +16,18 @@ export function escapeHtml(value) {
     .replace(/'/g, "&#039;");
 }
 
+/**
+ * Vérifie qu'une URL d'image est sûre avant de l'affecter à un `<img src>`.
+ * @param {string|null|undefined} url
+ * @returns {boolean}
+ */
+export function isSafeImageUrl(url) {
+  if (typeof url !== "string") return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  return /^https:\/\//i.test(trimmed) || /^(\.?\/)?assets\//i.test(trimmed);
+}
+
 /** Retourne une confirmation adaptée à l'élément et aux données réellement supprimés. */
 export function getDeletionConfirmationMessage(type, details = {}) {
   const name = String(details.name || "").trim() || "Sans nom";
@@ -50,7 +62,13 @@ export function getDeletionConfirmationMessage(type, details = {}) {
 let deletionDialog = null;
 
 /** Affiche une confirmation intégrée au site et renvoie le choix de l'utilisateur. */
-export function confirmDeletion(type, details = {}) {
+export function confirmAction({
+  kicker = "Confirmation",
+  title = "Confirmer l’action",
+  message = "Souhaites-tu continuer ?",
+  confirmLabel = "Confirmer",
+  cancelLabel = "Annuler",
+} = {}) {
   if (!deletionDialog) {
     deletionDialog = document.createElement("dialog");
     deletionDialog.id = "deletion-confirm-dialog";
@@ -62,8 +80,13 @@ export function confirmDeletion(type, details = {}) {
   }
 
   if (deletionDialog.open) return Promise.resolve(false);
-  deletionDialog.querySelector("#deletion-dialog-message").textContent =
-    getDeletionConfirmationMessage(type, details);
+  deletionDialog.querySelector(".deletion-dialog-kicker").textContent = kicker;
+  deletionDialog.querySelector("#deletion-dialog-title").textContent = title;
+  deletionDialog.querySelector("#deletion-dialog-message").textContent = message;
+  const cancelButton = deletionDialog.querySelector(".deletion-cancel-btn");
+  const confirmButton = deletionDialog.querySelector(".deletion-confirm-btn");
+  cancelButton.textContent = cancelLabel;
+  confirmButton.textContent = confirmLabel;
 
   return new Promise((resolve) => {
     const finish = (confirmed) => {
@@ -77,8 +100,6 @@ export function confirmDeletion(type, details = {}) {
     };
     const onClose = () => finish(deletionDialog.returnValue === "confirm");
     const onCancel = (event) => { event.preventDefault(); finish(false); };
-    const cancelButton = deletionDialog.querySelector(".deletion-cancel-btn");
-    const confirmButton = deletionDialog.querySelector(".deletion-confirm-btn");
     const onConfirm = () => finish(true);
     const onCancelClick = () => finish(false);
     const onBackdropClick = (event) => {
@@ -91,6 +112,17 @@ export function confirmDeletion(type, details = {}) {
     deletionDialog.addEventListener("click", onBackdropClick);
     deletionDialog.showModal();
     cancelButton.focus();
+  });
+}
+
+/** Affiche une confirmation intégrée au site et renvoie le choix de l'utilisateur. */
+export function confirmDeletion(type, details = {}) {
+  return confirmAction({
+    kicker: "Confirmation",
+    title: "Confirmer la suppression",
+    message: getDeletionConfirmationMessage(type, details),
+    confirmLabel: "Supprimer",
+    cancelLabel: "Annuler",
   });
 }
 

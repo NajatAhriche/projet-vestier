@@ -117,3 +117,54 @@ test("une route API inconnue renvoie un JSON 404", async () => {
   const payload = await response.json();
   assert.equal(payload.error, "not_found");
 });
+
+test("POST /api/clothes/validate valide et normalise un vêtement côté serveur", async () => {
+  const response = await postJson("/api/clothes/validate", {
+    cloth: {
+      name: "  Chemise blanche  ",
+      category: "haut",
+      colors: "blanc",
+      pattern: "uni",
+      description: "Coton",
+      imageUrl: "https://res.cloudinary.com/demo/image/upload/chemise.webp",
+    },
+  });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.valid, true);
+  assert.equal(payload.cloth.name, "Chemise blanche");
+  assert.equal(payload.cloth.type, "chemise");
+  assert.equal(payload.cloth.slot, "BASE");
+});
+
+test("POST /api/clothes/validate rejette les entrées invalides et URLs non HTTPS", async () => {
+  const missingName = await postJson("/api/clothes/validate", {
+    cloth: { name: " ", category: "haut", colors: "noir" },
+  });
+  assert.equal(missingName.status, 400);
+
+  const badCategory = await postJson("/api/clothes/validate", {
+    cloth: { name: "Pull gris", category: "bijou", colors: "gris" },
+  });
+  assert.equal(badCategory.status, 400);
+
+  const missingColor = await postJson("/api/clothes/validate", {
+    cloth: { name: "Pull gris", category: "haut", colors: "" },
+  });
+  assert.equal(missingColor.status, 400);
+
+  const unsafeUrl = await postJson("/api/clothes/validate", {
+    cloth: { name: "Pull gris", category: "haut", colors: "gris", imageUrl: "javascript:alert(1)" },
+  });
+  assert.equal(unsafeUrl.status, 400);
+  const payload = await unsafeUrl.json();
+  assert.match(payload.message, /HTTPS/i);
+});
+
+test("POST /api/outfits/validate-response rejette un payload sans response", async () => {
+  const response = await postJson("/api/outfits/validate-response", {
+    wardrobe: casualPieces,
+    style: "casual",
+  });
+  assert.equal(response.status, 400);
+});

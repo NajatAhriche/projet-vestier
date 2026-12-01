@@ -1,5 +1,5 @@
 import { auth } from "../core/config.js";
-import { getDeletionConfirmationMessage } from "../core/ui-utils.js";
+import { getDeletionConfirmationMessage, showToast } from "../core/ui-utils.js";
 import {
   EmailAuthProvider,
   deleteUser,
@@ -189,7 +189,7 @@ export function setupAccountSettings() {
   menu.addEventListener("click", async (event) => {
     const item = event.target.closest("[data-account-action]"); if (!item) return;
     const choice = item.dataset.accountAction; closeMenu();
-    if (choice === "logout") { try { await logout(); } catch (error) { alert(firebaseMessage(error)); } }
+    if (choice === "logout") { try { await logout(); } catch (error) { showToast(firebaseMessage(error), "error"); } }
     else openDialog(choice);
   });
   menu.addEventListener("keydown", (event) => {

@@ -68,8 +68,23 @@ export function classifyPixelColor(r, g, b) {
     return "vert";
   }
 
-  // Blanc cassé / crème
-  if (r >= 150 && g >= 145 && b >= 125 && max - min <= 42 && r - g <= 20) {
+  // 2 bis. Blanc neutre/froid vérifié avant le beige pour éviter que le blanc
+  // pur ou lumineux ne soit classé comme « beige ».
+  if (diff < 24 && min > 190 && r - b < 18) {
+    return "blanc";
+  }
+
+  // Blanc cassé / crème / beige chaud (rouge et vert nettement au-dessus du bleu)
+  if (
+    r >= 150 &&
+    g >= 140 &&
+    b >= 105 &&
+    max - min <= 48 &&
+    r - g <= 22 &&
+    r > b + 12 &&
+    g > b + 6 &&
+    r >= g - 4
+  ) {
     return "beige";
   }
 
@@ -101,7 +116,7 @@ export function classifyPixelColor(r, g, b) {
   }
 
   // 8. Gris
-  if (diff < 22 && max <= 190 && max >= 48) {
+  if (diff < 22 && max <= 195 && max >= 48) {
     return "gris";
   }
 
@@ -171,17 +186,31 @@ export function extractDominantColors(imgElement, categoryHint = null) {
 
     const imgData = ctx.getImageData(0, 0, size, size).data;
 
-    // 1. Détection de l'arrière-plan à partir des coins
-    const cornerCoords = [
-      [2, 2],
-      [size - 3, 2],
-      [2, size - 3],
-      [size - 3, size - 3],
-      [6, 6],
-      [size - 7, 6],
-      [6, size - 7],
-      [size - 7, size - 7],
-    ];
+    // 1. Détection de l'arrière-plan à partir des coins (pour les hauts,
+    // privilégier la moitié supérieure afin d'éviter qu'un pantalon en bas
+    // ne fausse la couleur du fond).
+    const cornerCoords =
+      categoryHint === "haut"
+        ? [
+            [2, 2],
+            [size - 3, 2],
+            [6, 6],
+            [size - 7, 6],
+            [2, Math.floor(size * 0.35)],
+            [size - 3, Math.floor(size * 0.35)],
+            [6, Math.floor(size * 0.35)],
+            [size - 7, Math.floor(size * 0.35)],
+          ]
+        : [
+            [2, 2],
+            [size - 3, 2],
+            [2, size - 3],
+            [size - 3, size - 3],
+            [6, 6],
+            [size - 7, 6],
+            [6, size - 7],
+            [size - 7, size - 7],
+          ];
     let cornerWhiteCount = 0;
     let bgR = 0;
     let bgG = 0;
@@ -217,10 +246,10 @@ export function extractDominantColors(imgElement, categoryHint = null) {
       xStart = Math.floor(size * 0.24);
       xEnd = Math.floor(size * 0.76);
     } else if (categoryHint === "haut") {
-      yStart = Math.floor(size * 0.16);
-      yEnd = Math.floor(size * 0.48);
-      xStart = Math.floor(size * 0.28);
-      xEnd = Math.floor(size * 0.72);
+      yStart = Math.floor(size * 0.18);
+      yEnd = Math.floor(size * 0.46);
+      xStart = Math.floor(size * 0.30);
+      xEnd = Math.floor(size * 0.70);
     } else if (categoryHint === "chaussures") {
       yStart = Math.floor(size * 0.26);
       yEnd = Math.floor(size * 0.74);
@@ -248,7 +277,8 @@ export function extractDominantColors(imgElement, categoryHint = null) {
           if (distToBg < 52) continue;
         }
 
-        // Ignorer le teint de peau humain
+        // Ignorer le teint de peau humain (rouge nettement supérieur au vert,
+        // sans confondre avec le beige/sable où R et G restent proches)
         const isSkin =
           r > 120 &&
           g > 75 &&
@@ -256,6 +286,7 @@ export function extractDominantColors(imgElement, categoryHint = null) {
           r > g &&
           g > b &&
           r - b > 20 &&
+          r - g >= 16 &&
           r - g < 75;
         if (isSkin) continue;
 
@@ -442,7 +473,11 @@ export function extractDominantColors(imgElement, categoryHint = null) {
             primaryColor === "blanc" &&
             colName !== "noir"
           ) {
-            continue;
+            const isClearPatternColor =
+              VIVID_COLORS.includes(colName) &&
+              !["beige", "marron", "orange"].includes(colName) &&
+              (ratio >= 0.06 || (edgeRatio > 0.04 && ratio >= 0.035));
+            if (!isClearPatternColor) continue;
           }
           if (
             categoryHint === "chaussures" &&

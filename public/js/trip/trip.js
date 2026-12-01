@@ -2,7 +2,7 @@
 // sauvegarde Firestore et rendu accessible.
 import { db } from "../core/config.js";
 import { initAuth } from "../auth/auth.js";
-import { confirmDeletion, showToast } from "../core/ui-utils.js";
+import { confirmDeletion, isSafeImageUrl, showToast } from "../core/ui-utils.js";
 import { GARMENT_TYPES, migrateGarment } from "../shared/outfit-matcher.js";
 import { fetchWeatherForDateRange, geocodeCity } from "../shared/weather/weather.js";
 import { planTrip } from "./trip-planner.js";
@@ -218,7 +218,7 @@ function renderSuitcase(plan) {
       const item = document.createElement("div");
       item.className = "trip-suitcase-item";
 
-      if (piece.imageUrl) {
+      if (isSafeImageUrl(piece.imageUrl)) {
         const image = document.createElement("img");
         image.className = "trip-suitcase-thumb";
         image.width = 56;
@@ -305,7 +305,7 @@ function renderDays(plan) {
     for (const piece of pieces.slice(0, 6)) {
       const item = document.createElement("li");
       item.className = "trip-day-piece";
-      if (piece.imageUrl) {
+      if (isSafeImageUrl(piece.imageUrl)) {
         const image = document.createElement("img");
         image.width = 44;
         image.height = 60;

@@ -9,7 +9,7 @@ nécessitent l'environnement Firebase réel ou une pièce fournie par le binôme
 | Exigence | Statut | Preuve / action |
 | --- | --- | --- |
 | Interface web avec plusieurs écrans et navigation cohérente | Conforme | `index.html`, `login.html`, `wardrobe.html`, `outfits.html`, `trip.html`, `404.html`, `auth.js`. |
-| Serveur applicatif exposant une API, logique métier côté serveur | Conforme | `server.js` expose `/api/health`, `/api/outfits/validate`, `/api/outfits/check-wardrobe`, `/api/outfits/chic`, `/api/outfits/validate-response`. Il importe les règles métier de `outfit-matcher.js`. |
+| Serveur applicatif exposant une API, logique métier côté serveur | Conforme | `server.js` expose `/api/health`, `/api/clothes/validate`, `/api/outfits/validate`, `/api/outfits/check-wardrobe`, `/api/outfits/chic`, `/api/outfits/validate-response`. Il importe les règles métier de `outfit-matcher.js`. |
 | Base de données et données persistantes | Conforme | Firestore : `users/{uid}/clothes`, `outfits/{weekId}`, `settings/weeklyStyles` ; l'ancien `outfits/currentWeek` reste compatible. |
 | CRUD complet sur au moins une entité | Conforme | Garde-robe : création, lecture, modification (bouton « Modifier » + `updateDoc`), suppression. |
 | Mode valise et sauvegarde des voyages | Conforme | `trip.html`, `trip.js`, `trip-planner.js`, collection `users/{uid}/trips`, règles Firestore dédiées. |
@@ -53,7 +53,7 @@ nécessitent l'environnement Firebase réel ou une pièce fournie par le binôme
 
 | Point de la checklist | Statut | Détail |
 | --- | --- | --- |
-| Dépendances réelles, légitimes, à jour | Conforme | `firebase`, `@lhci/cli` ; CDN Firebase/Cloudinary/Transformers. Pas de dépendance inventée. |
+| Dépendances réelles, légitimes, à jour | Conforme | `@lhci/cli` en devDependency (`package.json`) ; `server.js` n'utilise que des modules natifs Node ; CDN Firebase/Cloudinary/Transformers côté client. Pas de dépendance inventée. |
 | Validation serveur et échappement | Partiel | API + règles Firestore ; les règles Firestore ne rejouent pas toute la validation métier des tenues. `escapeHtml` et `textContent` majoritaires. |
 | Aucun secret dans le dépôt | Conforme | `firebase-debug.log` retiré du suivi et ignoré ; clé Web Firebase et preset Cloudinary publics par nature. |
 | Erreurs jusqu'à l'utilisateur | Partiel | Toasts et cartes d'erreur ; certains `catch` silencieux restent à instrumenter. |

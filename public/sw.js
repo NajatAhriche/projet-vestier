@@ -1,4 +1,4 @@
-const CACHE_NAME = "styleai-static-v29";
+const CACHE_NAME = "styleai-static-v30";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -20,6 +20,7 @@ const STATIC_ASSETS = [
   "./assets/img/tailor-atelier-640.webp",
   "./assets/img/tailor-atelier-1200.webp",
   "./js/core/config.js",
+  "./js/auth/account-settings.js",
   "./js/auth/auth.js",
   "./js/core/ui-utils.js",
   "./js/core/theme.js",
@@ -27,6 +28,7 @@ const STATIC_ASSETS = [
   "./js/auth/login.js",
   "./js/core/api-client.js",
   "./js/wardrobe/color-analysis.js",
+  "./js/wardrobe/wardrobe-query.js",
   "./js/wardrobe/wardrobe.js",
   "./js/shared/weather/weather.js",
   "./js/shared/styles/style-rules.js",

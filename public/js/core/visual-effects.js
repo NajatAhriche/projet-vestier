@@ -3,27 +3,12 @@ const reduceMotion = window.matchMedia(
   "(prefers-reduced-motion: reduce)",
 ).matches;
 const observeImages = (root) => {
-  root
-    .querySelectorAll?.(
-      ".cloth-img:not(:has(img)), .trip-suitcase-item:not(:has(img)), .trip-day-piece:not(:has(img))",
-    )
-    .forEach((item) => item.classList.add("has-image"));
   const markLoaded = (image) => {
     image.classList.add("is-loaded");
-    image
-      .closest(
-        ".cloth-img, .outfit-piece, .trip-suitcase-item, .trip-day-piece",
-      )
-      ?.classList.add("has-image");
   };
   root.querySelectorAll?.("img").forEach((image) => {
     const markFailed = () => {
       image.classList.add("is-error");
-      image
-        .closest(
-          ".cloth-img, .outfit-piece, .trip-suitcase-item, .trip-day-piece",
-        )
-        ?.classList.add("has-image");
     };
     if (image.complete && image.naturalWidth > 0) markLoaded(image);
     else if (image.complete) markFailed();

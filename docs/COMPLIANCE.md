@@ -190,7 +190,7 @@ les variables inutilisées (`--ui-space-*`, `--color-*`, `--ink`, `--muted`,
 
 ## Lookbook d'inspiration (1er décembre 2026)
 
-- `public/js/wardrobe/lookbook.js` affiche sur `wardrobe.html` une semaine de
+- `public/js/home/week-lookbook.js` affiche sur `index.html` (page d’accueil) une semaine de
   looks femme / homme (7 + 7) à partir de vraies photos de mannequins
   (Unsplash, `public/assets/img/looks/`).
 - **Écart assumé** : ces looks sont du contenu éditorial statique, décrit pièce

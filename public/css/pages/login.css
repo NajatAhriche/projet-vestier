@@ -198,10 +198,16 @@ body { animation: none; background: var(--ui-sand); }
 .field:has(.password-toggle) input { padding-right: 5.6rem; }
 .password-toggle {
   position: absolute;
-  top: 50%;
+  top: 0;
+  bottom: 0;
   right: .45rem;
-  min-height: 36px;
-  padding: 0 .75rem;
+  width: 5.2rem;
+  height: 36px;
+  min-height: 0;
+  margin: auto 0;
+  padding: 0;
+  text-align: center;
+  box-shadow: none;
   border: 0;
   background: transparent;
   color: var(--ui-muted);
@@ -209,10 +215,13 @@ body { animation: none; background: var(--ui-sand); }
   font-weight: 700;
   letter-spacing: .12em;
   text-transform: uppercase;
-  transform: translateY(-50%);
+  transform: none;
+  transition: color .2s;
   cursor: pointer;
 }
-.password-toggle:hover { color: var(--ui-ink); }
+.password-toggle:hover,
+.password-toggle:hover:not(:disabled),
+.password-toggle:active { color: var(--ui-ink); transform: none; box-shadow: none; }
 
 .strength { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: .15rem; }
 .strength i { height: 3px; background: var(--ui-line); transition: background .3s; }

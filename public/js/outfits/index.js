@@ -1,7 +1,6 @@
 import { db } from "../core/config.js";
 import { initAuth } from "../auth/auth.js";
 import { getClothPhotoUrl } from "../shared/demo-wardrobe.js";
-import { canTryOn, createFittingButton } from "../shared/fitting-room.js";
 import {
   confirmAction,
   confirmDeletion,
@@ -89,6 +88,7 @@ const savedWeekCount = document.getElementById("saved-week-count");
 const savedWeekList = document.getElementById("saved-week-list");
 let savedWeekSnapshot = null;
 let activeSavedWeekId = null;
+let openedLocalWeek = false;
 let savedWeeks = [];
 const weeklyPlanner = document.getElementById("weekly-style-planner");
 const plannerStatus = document.getElementById("planner-status");
@@ -634,28 +634,142 @@ function markWeeklyOutfitsChanged(outfits) {
   }
 }
 
+const SAVED_DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+const SAVED_TITLE_FORMAT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
+
+function getSavedWeekDate(savedWeek) {
+  const raw = savedWeek?.updatedAt;
+  const date = typeof raw?.toDate === "function" ? raw.toDate() : raw ? new Date(raw) : null;
+  return date && !Number.isNaN(date.getTime()) ? date : null;
+}
+
+/** Associe chaque jour (lundi → dimanche) à sa tenue sauvegardée. */
+function getSavedWeekDays(savedWeek) {
+  const outfits = Array.isArray(savedWeek?.outfits) ? savedWeek.outfits : [];
+  return WEEK_DAYS.map((day, index) => {
+    const outfit = outfits.find((o) => o?.dayKey === day.key)
+      || outfits.find((o) => o?.name === day.label)
+      || (outfits.every((o) => !o?.dayKey) ? outfits[index] : null);
+    return { day, outfit: outfit || null };
+  });
+}
+
 function renderSavedWeeks() {
   if (!savedWeekPanel || !savedWeekList) return;
   savedWeekPanel.classList.toggle("hidden", savedWeeks.length === 0);
   if (savedWeekCount) savedWeekCount.textContent = String(savedWeeks.length);
   savedWeekList.replaceChildren();
-  for (const savedWeek of savedWeeks) {
+
+  const sorted = [...savedWeeks].sort(
+    (a, b) => (getSavedWeekDate(b)?.getTime() || 0) - (getSavedWeekDate(a)?.getTime() || 0),
+  );
+
+  for (const savedWeek of sorted) {
+    const isActive = savedWeek.id === activeSavedWeekId
+      || (savedWeek.id === "local-cache" && openedLocalWeek);
+    const days = getSavedWeekDays(savedWeek);
+    const composed = days.filter(({ outfit }) => outfit?.pieces?.length && !outfit.isError && !outfit.isSkipped);
+    const styles = [...new Set(composed.map(({ outfit }) => outfit.styleBadge || getStyleLabel(outfit.style)).filter(Boolean))];
+    const date = getSavedWeekDate(savedWeek);
+
     const card = document.createElement("article");
-    card.className = "saved-week-item";
+    card.className = `saved-week-item${isActive ? " is-active" : ""}`;
+
+    const head = document.createElement("header");
+    head.className = "saved-week-head";
+    const kicker = document.createElement("p");
+    kicker.className = "saved-week-date";
+    kicker.textContent = date ? `Sauvegardée le ${SAVED_DATE_FORMAT.format(date)}` : "Semaine sauvegardée";
     const title = document.createElement("h4");
     title.className = "saved-week-title";
-    title.textContent = savedWeek.title || "Ma semaine";
+    title.textContent = savedWeek.title || (date ? `Semaine du ${SAVED_TITLE_FORMAT.format(date)}` : "Ma semaine");
+    head.append(kicker, title);
+    if (isActive) {
+      const badge = document.createElement("span");
+      badge.className = "saved-week-badge";
+      badge.textContent = "Affichée";
+      head.append(badge);
+    }
+
+    const strip = document.createElement("ul");
+    strip.className = "saved-week-days";
+    strip.setAttribute("aria-label", "Aperçu des 7 jours");
+    days.forEach(({ day, outfit }) => {
+      const li = document.createElement("li");
+      const thumb = document.createElement("span");
+      thumb.className = "saved-week-thumb";
+      const photo = outfit?.pieces?.map((piece) => getClothPhotoUrl(piece)).find(Boolean);
+      if (photo) {
+        const img = document.createElement("img");
+        img.src = photo;
+        img.alt = "";
+        img.loading = "lazy";
+        thumb.append(img);
+      } else {
+        thumb.classList.add(outfit?.pieces?.length ? "has-outfit" : "is-empty");
+        thumb.textContent = outfit?.pieces?.length ? String(outfit.pieces.length) : "–";
+      }
+      const label = document.createElement("span");
+      label.className = "saved-week-day";
+      label.textContent = day.label.slice(0, 3);
+      li.title = outfit?.pieces?.length
+        ? `${day.label} · ${outfit.styleBadge || getStyleLabel(outfit.style) || "Tenue"}`
+        : `${day.label} · pas de tenue`;
+      li.append(thumb, label);
+      strip.append(li);
+    });
+
+    const meta = document.createElement("p");
+    meta.className = "saved-week-meta";
+    meta.textContent = `${composed.length} tenue${composed.length > 1 ? "s" : ""}${styles.length ? ` · ${styles.join(", ")}` : ""}`;
+
+    const actions = document.createElement("div");
+    actions.className = "saved-week-actions";
     const openButton = document.createElement("button");
     openButton.type = "button";
+    openButton.className = "saved-week-open";
     openButton.dataset.openWeek = savedWeek.id;
     openButton.textContent = "Rouvrir";
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
+    deleteButton.className = "saved-week-delete";
     deleteButton.dataset.deleteWeek = savedWeek.id;
     deleteButton.textContent = "Supprimer";
-    card.append(title, openButton, deleteButton);
+    actions.append(openButton, deleteButton);
+
+    card.append(head, strip, meta, actions);
     savedWeekList.append(card);
   }
+}
+
+/** Rouvre une semaine sauvegardée : tenues ET planning des styles. */
+function openSavedWeek(savedWeek) {
+  // Stoppe une génération en cours pour qu'elle n'écrase pas la semaine rouverte.
+  generationVersion += 1;
+  activeGenerationController?.abort();
+  activeGenerationController = null;
+  progressContainer?.classList.add("hidden");
+  retryGenerationBtn?.classList.add("hidden");
+
+  activeSavedWeekId = savedWeek.id === "local-cache" ? null : savedWeek.id;
+  openedLocalWeek = savedWeek.id === "local-cache";
+  latestGeneratedOutfits = (savedWeek.outfits || []).map((outfit) => ({ ...outfit }));
+
+  getSavedWeekDays(savedWeek).forEach(({ day, outfit }) => {
+    const style = outfit && !outfit.isSkipped ? outfit.style || "" : "";
+    weeklyStyles[day.key] = style;
+    updateDayCardStyleUI(day.key, style);
+  });
+  updateTodayStyle();
+  updateGenerateButtonState();
+
+  outfitsContainer?.classList.remove("hidden");
+  renderWeeklyOutfits(latestGeneratedOutfits);
+  if (outfitsSavedIndicator) outfitsSavedIndicator.textContent = "✓ Tenues enregistrées";
+  if (saveWeekButton) saveWeekButton.disabled = true;
+  renderSavedWeeks();
+  scrollToWeeklyOutfits();
+  showToast("Semaine rouverte.");
 }
 
 savedWeekList?.addEventListener("click", async (event) => {
@@ -664,15 +778,10 @@ savedWeekList?.addEventListener("click", async (event) => {
   if (openButton) {
     const savedWeek = savedWeeks.find((week) => week.id === openButton.dataset.openWeek);
     if (!savedWeek) return;
-    activeSavedWeekId = savedWeek.id === "local-cache" ? null : savedWeek.id;
-    latestGeneratedOutfits = savedWeek.outfits || [];
-    outfitsContainer?.classList.remove("hidden");
-    renderWeeklyOutfits(latestGeneratedOutfits);
-    scrollToWeeklyOutfits();
-    if (outfitsSavedIndicator) outfitsSavedIndicator.textContent = "Tenues enregistrées";
+    openSavedWeek(savedWeek);
     return;
   }
-  if (!deleteButton || !currentUser) return;
+  if (!deleteButton) return;
   const savedWeek = savedWeeks.find((week) => week.id === deleteButton.dataset.deleteWeek);
   if (!savedWeek) return;
   if (savedWeek.id === "local-cache") {
@@ -680,10 +789,15 @@ savedWeekList?.addEventListener("click", async (event) => {
       name: savedWeek.title || "Ma semaine",
     });
     if (!confirmed) return;
+    try {
+      localStorage.removeItem(currentUser ? `styleai_weekly_outfits_${currentUser.uid}` : "styleai_weekly_outfits_guest");
+    } catch { /* stockage indisponible */ }
+    openedLocalWeek = false;
     savedWeeks = savedWeeks.filter((week) => week.id !== savedWeek.id);
     renderSavedWeeks();
     return;
   }
+  if (!currentUser) return;
   const confirmed = await confirmDeletion("savedWeek", {
     name: savedWeek.title || "Ma semaine",
   });
@@ -777,26 +891,58 @@ function loadUserClothes() {
   );
 }
 
-// Action discrète : Réinitialiser la semaine avec confirmation
+// Réinitialiser la page : repart d’une page vierge (styles, tenues générées,
+// progression, recherche de ville) SANS toucher aux semaines sauvegardées.
 resetWeekBtn?.addEventListener("click", async () => {
   const confirmed = await confirmAction({
     kicker: "Réinitialisation",
-    title: "Réinitialiser la semaine",
-    message: "Voulez-vous réinitialiser le style de tous les jours sur « Aucun style » ?",
+    title: "Réinitialiser la page",
+    message: "Les styles choisis et les tenues affichées seront effacés. Vos semaines sauvegardées sont conservées.",
     confirmLabel: "Réinitialiser",
     cancelLabel: "Annuler",
   });
   if (!confirmed) {
     return;
   }
+
+  // Stoppe une génération éventuellement en cours.
+  generationVersion += 1;
+  activeGenerationController?.abort();
+  activeGenerationController = null;
+
+  // Styles de la semaine : tous sur « Aucun style ».
   WEEK_DAYS.forEach(({ key }) => {
     weeklyStyles[key] = "";
     updateDayCardStyleUI(key, "");
   });
+
+  // Tenues affichées : on vide la grille sans supprimer les sauvegardes.
+  latestGeneratedOutfits = [];
+  activeSavedWeekId = null;
+  openedLocalWeek = false;
+  outfitsGrid?.replaceChildren();
+  outfitsContainer?.classList.add("hidden");
+  if (outfitsTitle) outfitsTitle.textContent = "Tes 7 tenues";
+  if (outfitsSavedIndicator) outfitsSavedIndicator.textContent = "";
+  if (saveWeekButton) saveWeekButton.disabled = true;
+
+  // Progression, erreurs et messages.
+  progressContainer?.classList.add("hidden");
+  if (progressFill) progressFill.style.width = "0%";
+  progressBar?.setAttribute("aria-valuenow", "0");
+  if (generationStatus) generationStatus.textContent = "";
+  retryGenerationBtn?.classList.add("hidden");
+  noClothesWarning?.classList.add("hidden");
+  if (cityInput) cityInput.value = "";
+  if (cityWeatherStatus) cityWeatherStatus.textContent = "";
+
   updateTodayStyle();
   updateGenerateButtonState();
   await saveWeeklyStyles();
-  showToast("Planning réinitialisé sur Aucun style.");
+  if (plannerStatus) plannerStatus.textContent = "";
+  renderSavedWeeks();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  showToast("Page réinitialisée. Vos semaines sauvegardées sont conservées.");
 });
 
 function getGenerationErrorMessage(error, dayLabel, weather) {
@@ -1181,6 +1327,8 @@ async function generateWeeklyOutfitsReliable() {
 
 generateBtn?.addEventListener("click", () => {
   activeSavedWeekId = null;
+  openedLocalWeek = false;
+  renderSavedWeeks();
   latestGeneratedOutfits = [];
   if (saveWeekButton) saveWeekButton.disabled = true;
   if (outfitsSavedIndicator) outfitsSavedIndicator.textContent = "";
@@ -1454,7 +1602,6 @@ function renderOutfits(outfits, styleName, title = null) {
       const actions = document.createElement("div");
       actions.className = "outfit-try-actions";
       actions.append(editButton);
-      if (canTryOn(outfit.pieces)) actions.append(createFittingButton(outfit.pieces, "Essayer la tenue en 3D"));
       card.appendChild(actions);
     } else {
       if (isSkipped) {

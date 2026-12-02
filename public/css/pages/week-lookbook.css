@@ -1,0 +1,287 @@
+/* ================================================================
+   Lookbook de la semaine (page d’accueil)
+   ================================================================ */
+
+.lb-eyebrow {
+  margin: 0 0 .7rem;
+  color: var(--ui-accent);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+
+/* ---------- Lookbook ---------- */
+.week-lookbook {
+  margin-inline: auto;
+  padding-block: clamp(3.5rem, 8vw, 7rem);
+}
+.lb-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  text-align: center;
+  margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+}
+.lb-head h2 { margin: 0 0 .6rem; font-size: clamp(2.4rem, 4.6vw, 4rem); line-height: .98; }
+.lb-head h2 em { color: var(--ui-accent); }
+.lb-intro { max-width: 52ch; margin: 0 auto; color: var(--ui-muted); }
+
+.lb-gender {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  background: var(--ui-card-raised);
+}
+.lb-gender button {
+  min-width: 7.5rem;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ui-muted);
+  font-size: .76rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background .25s, color .25s, box-shadow .25s;
+}
+.lb-gender button[aria-pressed="true"] { background: var(--ui-ink); color: var(--ui-bg); }
+
+/* Look vedette */
+.lb-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: clamp(1.5rem, 5vw, 5rem);
+  align-items: center;
+}
+.lb-feature.is-swapping > * { animation: lb-in .55s cubic-bezier(.22,1,.36,1) both; }
+.lb-feature.is-swapping > .lb-detail { animation-delay: .06s; }
+
+.lb-photo {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 4 / 5;
+  max-height: min(80vh, 680px);
+  width: 100%;
+  overflow: hidden;
+  background: var(--ui-card-raised);
+}
+.lb-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; transition: transform 1.2s cubic-bezier(.22,1,.36,1); }
+.lb-photo:hover img { transform: scale(1.03); }
+.lb-photo-tag {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  padding: .45rem .8rem;
+  background: rgb(255 253 248 / .92);
+  backdrop-filter: blur(6px);
+  color: var(--ui-ink);
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.lb-detail { display: flex; flex-direction: column; min-width: 0; }
+.lb-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0 0 .7rem; }
+.lb-day { color: var(--ui-muted); font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.lb-style {
+  padding: .25rem .65rem;
+  border: 1px solid var(--ui-ink);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.lb-title { margin: 0 0 1.1rem; font-size: clamp(2.2rem, 3.6vw, 3.3rem); line-height: 1; }
+
+.lb-palette { display: flex; height: 10px; margin-bottom: 1.3rem; }
+.lb-palette span { flex: 1; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .06); }
+
+.lb-pieces { margin: 0 0 1.3rem; padding: 0; list-style: none; border-top: 1px solid var(--ui-line); }
+.lb-pieces li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .9rem;
+  padding: .75rem 0;
+  border-bottom: 1px solid var(--ui-line);
+}
+.lb-swatch { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .1), 0 0 0 3px #fffdf8, 0 0 0 4px var(--ui-line); }
+.lb-piece-text { display: grid; min-width: 0; }
+.lb-slot { color: var(--ui-muted); font-size: .66rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.lb-piece-text strong { font-family: var(--font-display); font-size: 1.3rem; font-weight: 500; line-height: 1.15; }
+.lb-color { color: var(--ui-muted); font-size: .82rem; text-align: right; }
+
+.lb-why {
+  margin-bottom: 1.1rem;
+  padding: 1rem 1.15rem;
+  border-left: 3px solid var(--ui-accent);
+  background: color-mix(in srgb, var(--ui-accent) 8%, #fffdf8);
+}
+.lb-why p { margin: 0; color: var(--ui-ink); font-size: .92rem; }
+.lb-why .lb-rule { margin-bottom: .3rem; color: var(--ui-accent); font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+
+.lb-meta { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: .5rem 0 0; padding: 0; list-style: none; }
+.lb-meta li { display: grid; }
+.lb-meta span { color: var(--ui-muted); font-size: .66rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.lb-meta strong { font-size: .92rem; font-weight: 600; }
+
+/* Semaine */
+.lb-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: .6rem;
+  margin: clamp(2rem, 4vw, 3rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lb-day-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--ui-card-raised);
+  color: #fffdf6;
+  text-align: left;
+  cursor: pointer;
+}
+.lb-day-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: center 25%;
+  filter: saturate(.85);
+  transition: transform .6s cubic-bezier(.22,1,.36,1), filter .3s;
+}
+.lb-day-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 45%, rgb(15 18 14 / .75));
+  transition: opacity .3s;
+}
+.lb-day-card:hover img { transform: scale(1.05); filter: none; }
+.lb-day-label { position: absolute; inset: auto .6rem .55rem; z-index: 1; display: grid; line-height: 1.2; }
+.lb-day-label strong { font-family: var(--font-display); font-size: 1.25rem; font-weight: 500; }
+.lb-day-label span { font-size: .62rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+.lb-day-card.is-today .lb-day-label strong::after { content: " ●"; color: #d6a982; font-size: .6em; vertical-align: middle; }
+.lb-day-card[aria-pressed="true"] { outline: 2px solid var(--ui-ink); outline-offset: 3px; }
+.lb-day-card[aria-pressed="true"] img { filter: none; }
+
+.lb-credit { margin: 1.25rem 0 0; text-align: center; color: var(--ui-muted); font-size: .78rem; }
+
+@keyframes lb-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1000px) {
+  .lb-feature { grid-template-columns: 1fr 1fr; }
+  .lb-week { grid-template-columns: repeat(7, minmax(92px, 1fr)); overflow-x: auto; scrollbar-width: none; padding-bottom: .4rem; }
+}
+@media (max-width: 700px) {
+  .week-lookbook { padding-block: 3rem; }
+  .lb-feature { grid-template-columns: 1fr; }
+  .lb-photo { aspect-ratio: 4 / 4.4; }
+  .lb-gender { width: 100%; }
+  .lb-week { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
+  .lb-week li { flex: 0 0 96px; scroll-snap-align: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-feature.is-swapping > * { animation: none; }
+}
+
+/* ================================================================
+   Finitions éditoriales
+   ================================================================ */
+.week-lookbook .lb-gender,
+.week-lookbook .lb-nav button,
+.week-lookbook .lb-day-card { box-shadow: none; }
+.week-lookbook button:hover { transform: none; box-shadow: none; }
+
+/* Sélecteur Femme / Homme : onglets soulignés */
+.lb-gender { gap: 2rem; padding: 0; background: none; border-bottom: 1px solid var(--ui-line); }
+.lb-gender button { position: relative; min-width: 0; min-height: 42px; padding: 0 .2rem; background: none; }
+.lb-gender button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--ui-ink);
+  transform: scaleX(0);
+  transition: transform .35s cubic-bezier(.22,1,.36,1);
+}
+.lb-gender button:hover { color: var(--ui-ink); }
+.lb-gender button[aria-pressed="true"] { background: none; color: var(--ui-ink); }
+.lb-gender button[aria-pressed="true"]::after { transform: scaleX(1); }
+
+/* Look vedette : photo + panneau sable de même hauteur */
+.lb-feature { gap: 0; align-items: stretch; background: var(--ui-sand, #efe9dd); }
+.lb-photo { max-height: none; height: 100%; min-height: 520px; aspect-ratio: auto; }
+.lb-photo-tag { z-index: 1; }
+
+.lb-detail { justify-content: center; padding: clamp(1.75rem, 4vw, 3.5rem); }
+.lb-detail-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .9rem; }
+.lb-detail-top .lb-kicker { margin: 0; }
+.lb-nav { display: flex; gap: .4rem; }
+.lb-nav button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--ui-ink) 25%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ui-ink);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background .25s, color .25s, border-color .25s;
+}
+.lb-nav button:hover { border-color: var(--ui-ink); background: var(--ui-ink); color: var(--ui-bg); }
+.lb-title { margin-bottom: 1.3rem; font-size: clamp(2.4rem, 3.8vw, 3.6rem); }
+
+.lb-palette { gap: 4px; height: 6px; }
+.lb-palette span { border-radius: 3px; box-shadow: none; }
+
+.lb-pieces { border-top-color: color-mix(in srgb, var(--ui-ink) 14%, transparent); }
+.lb-pieces li { border-bottom-color: color-mix(in srgb, var(--ui-ink) 14%, transparent); transition: padding .3s cubic-bezier(.22,1,.36,1); }
+.lb-pieces li:hover { padding-left: .4rem; }
+.lb-swatch { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12), 0 0 0 3px var(--ui-sand, #efe9dd), 0 0 0 4px color-mix(in srgb, var(--ui-ink) 20%, transparent); }
+
+.lb-why { border-left-width: 2px; background: rgb(255 253 248 / .7); }
+.lb-meta { gap: .5rem 2.5rem; padding-top: 1rem; border-top: 1px solid color-mix(in srgb, var(--ui-ink) 14%, transparent); }
+
+/* Semaine : vignettes avec barre de sélection */
+.lb-week { gap: .75rem; }
+.lb-day-card { transition: transform .4s cubic-bezier(.22,1,.36,1); }
+.lb-day-card::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  height: 3px;
+  background: var(--ui-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .4s cubic-bezier(.22,1,.36,1);
+}
+.lb-day-card img { filter: saturate(.7) brightness(.92); }
+.week-lookbook .lb-day-card:hover { transform: translateY(-4px); }
+.lb-day-card[aria-pressed="true"] { outline: 0; }
+.lb-day-card[aria-pressed="true"]::before { transform: scaleX(1); }
+.lb-day-card[aria-pressed="true"] img { filter: none; }
+.lb-day-card:focus-visible { outline: 2px solid var(--ui-ink); outline-offset: 3px; }
+
+@media (max-width: 1000px) {
+  .lb-photo { min-height: 440px; }
+}
+@media (max-width: 700px) {
+  .lb-photo { height: auto; min-height: 0; aspect-ratio: 4 / 4.6; }
+  .lb-detail { padding: 1.5rem 1.25rem 1.75rem; }
+  .lb-gender { width: auto; }
+}

@@ -4,7 +4,7 @@
  * Contenu éditorial statique : chaque look est une vraie photo de mannequin
  * (Unsplash), décrite pièce par pièce, avec sa palette et la règle d'accord des
  * couleurs qui la rend cohérente. Ces looks servent d'exemples quand le dressing
- * est encore vide ; ils ne passent pas par le générateur de tenues et ne sont
+ * est encore vide (page d’accueil) ; ils ne passent pas par le générateur de tenues et ne sont
  * donc pas soumis aux règles de composition de `outfit-matcher.js`.
  */
 
@@ -253,7 +253,7 @@ function el(tag, className, text) {
   return node;
 }
 
-function renderFeature(container, look, dayIndex) {
+function renderFeature(container, look, dayIndex, onStep) {
   const isToday = dayIndex === todayIndex();
 
   const figure = el("figure", "lb-photo");
@@ -263,7 +263,7 @@ function renderFeature(container, look, dayIndex) {
   img.width = 900;
   img.height = 1200;
   img.decoding = "async";
-  const tag = el("figcaption", "lb-photo-tag", isToday ? "Aujourd’hui" : DAYS[dayIndex]);
+  const tag = el("span", "lb-photo-tag", isToday ? "Aujourd’hui" : DAYS[dayIndex]);
   figure.append(img, tag);
 
   const detail = el("div", "lb-detail");
@@ -304,7 +304,18 @@ function renderFeature(container, look, dayIndex) {
     meta.append(li);
   });
 
-  detail.append(kicker, title, palette, list, why, meta);
+  const nav = el("div", "lb-nav");
+  [["prev", "←", "Jour précédent", -1], ["next", "→", "Jour suivant", 1]].forEach(([name, arrow, label, step]) => {
+    const btn = el("button", `lb-nav-${name}`, arrow);
+    btn.type = "button";
+    btn.setAttribute("aria-label", label);
+    btn.addEventListener("click", () => onStep(step));
+    nav.append(btn);
+  });
+  const top = el("div", "lb-detail-top");
+  top.append(kicker, nav);
+
+  detail.append(top, title, palette, list, why, meta);
   container.replaceChildren(figure, detail);
 }
 
@@ -345,7 +356,10 @@ export function initLookbook(root = document.getElementById("lookbook")) {
     feature.classList.remove("is-swapping");
     void feature.offsetWidth;
     feature.classList.add("is-swapping");
-    renderFeature(feature, looks[day], day);
+    renderFeature(feature, looks[day], day, (step) => {
+      day = (day + step + 7) % 7;
+      update();
+    });
     renderWeek(week, looks, day, (index) => {
       day = index;
       update();

@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/pages/index.css">
+  <link rel="stylesheet" href="css/pages/week-lookbook.css?v=6">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Aller au contenu</a>
@@ -60,34 +61,21 @@
       </ul>
     </nav>
 
-    <section id="lookbook" class="shell lookbook" aria-labelledby="lookbook-title">
-      <div class="section-head">
-        <p class="eyebrow">Le lookbook</p>
-        <h2 id="lookbook-title">Cinq façons de porter <em>vos pièces</em></h2>
-        <p>Choisissez un style par jour : StyleAI compose la tenue à partir de ce que vous possédez déjà.</p>
-      </div>
-      <ul class="look-grid">
-        <li class="look look-tall">
-          <img src="assets/img/lookbook/style-chic.jpg" alt="Costume bleu marine, chemise blanche et cravate rayée" width="800" height="533" loading="lazy">
-          <div class="look-caption"><h3>Chic</h3><p>Chemise ou polo sous un pull, pièces habillées.</p></div>
-        </li>
-        <li class="look">
-          <img src="assets/img/lookbook/style-casual.jpg" alt="Pull gris, jean clair et bonnet en maille posés à plat" width="800" height="533" loading="lazy">
-          <div class="look-caption"><h3>Casual</h3><p>Les essentiels faciles du quotidien.</p></div>
-        </li>
-        <li class="look">
-          <img src="assets/img/lookbook/style-minimal.jpg" alt="Portant de chemisiers crème, blancs et gris sur fond clair" width="800" height="533" loading="lazy">
-          <div class="look-caption"><h3>Minimaliste</h3><p>Lignes simples, tons neutres.</p></div>
-        </li>
-        <li class="look">
-          <img src="assets/img/lookbook/style-rock.jpg" alt="Perfecto en cuir noir posé sur un drap blanc" width="800" height="1067" loading="lazy">
-          <div class="look-caption"><h3>Rock</h3><p>Jean, cuir et accents métal.</p></div>
-        </li>
-        <li class="look">
-          <img src="assets/img/lookbook/style-street.jpg" alt="Homme en blouson noir, casquette et baskets blanches assis devant une ouverture ronde" width="800" height="1000" loading="lazy">
-          <div class="look-caption"><h3>Streetwear</h3><p>Volumes amples, inspiration urbaine.</p></div>
-        </li>
-      </ul>
+    <section id="lookbook" class="shell week-lookbook" aria-labelledby="lookbook-title">
+      <header class="lb-head">
+        <div>
+          <p class="lb-eyebrow">Lookbook de la semaine</p>
+          <h2 id="lookbook-title">Quoi porter, <em>sans y penser.</em></h2>
+          <p class="lb-intro">Une tenue complète par jour : haut, bas, chaussures et accessoires, avec des couleurs qui s’accordent et les tendances de la saison.</p>
+        </div>
+        <div class="lb-gender" role="group" aria-label="Afficher les looks">
+          <button type="button" data-gender="femme" aria-pressed="true">Femme</button>
+          <button type="button" data-gender="homme" aria-pressed="false">Homme</button>
+        </div>
+      </header>
+      <article class="lb-feature" aria-live="polite"></article>
+      <ul class="lb-week" aria-label="Choisir un jour de la semaine"></ul>
+      <p class="lb-credit">Looks d’inspiration · photos Unsplash. Créez votre dressing pour des tenues composées avec vos propres vêtements.</p>
     </section>
 
     <section id="features" class="editorial" aria-labelledby="editorial-title">
@@ -169,6 +157,7 @@
       });
     });
   </script>
+  <script type="module" src="js/home/week-lookbook.js"></script>
   <script type="module" src="js/core/visual-effects.js"></script>
 </body>
 </html>
